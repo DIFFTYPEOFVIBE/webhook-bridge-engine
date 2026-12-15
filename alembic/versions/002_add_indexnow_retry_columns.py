@@ -17,6 +17,10 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        op.execute("ALTER TABLE alembic_version ALTER COLUMN version_num TYPE VARCHAR(128)")
+
     op.add_column('indexnow_batch_failures', sa.Column('batch_key', sa.String(length=120), nullable=True))
     op.add_column('indexnow_batch_failures', sa.Column('max_attempts', sa.Integer(), nullable=False, server_default='5'))
     op.add_column('indexnow_batch_failures', sa.Column('error_message', sa.Text(), nullable=True))

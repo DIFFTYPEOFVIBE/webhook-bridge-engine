@@ -126,6 +126,11 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint('id')
     )
 
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        op.execute("ALTER TABLE IF EXISTS alembic_version ALTER COLUMN version_num TYPE VARCHAR(128)")
+
+
 
 def downgrade() -> None:
     op.drop_table('indexnow_batch_failures')
