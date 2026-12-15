@@ -1,0 +1,51 @@
+name: Scheduled IndexNow Recovery and Health Check
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: indexnow-recovery-and-health
+  cancel-in-progress: false
+
+jobs:
+  run-indexnow-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+          pip install "psycopg[binary]" httpx "sqlalchemy[asyncio]" asyncpg
+
+      - name: Submit unsubmitted published recipes and retry failed batches
+        env:
+          PYTHONPATH: .
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          INDEXNOW_KEY_LOCATION: ${{ secrets.INDEXNOW_KEY_LOCATION }}
+        run: |
+          python scripts/submit_integration_indexnow.py --batch-size 500
+          python scripts/retry_indexnow_failures.py --max-attempts 5
+
+      - name: Run IndexNow health check and alert webhook
+        env:
+          PYTHONPATH: .
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          INDEXNOW_ALERT_WEBHOOK_URL: ${{ secrets.INDEXNOW_ALERT_WEBHOOK_URL }}
+          INDEXNOW_ALERT_WEBHOOK_TIMEOUT: "10.0"
+        run: python scripts/check_indexnow_health.py
