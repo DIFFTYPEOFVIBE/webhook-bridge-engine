@@ -183,6 +183,9 @@ def main() -> int:
 
     return 0 if alert_status == "OK" else 1
 
+run_health_check = main
+check_health = main
+
 
 if __name__ == "__main__":
     sys.exit(main())
