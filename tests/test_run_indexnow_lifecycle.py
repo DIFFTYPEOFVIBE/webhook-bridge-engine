@@ -115,4 +115,8 @@ def test_build_env():
     env = lifecycle_mod._build_env()
     assert "PYTHONPATH" in env
     assert str(lifecycle_mod.REPO_ROOT) in env["PYTHONPATH"]
+def test_run_indexnow_cycle_alias():
+    from scripts import run_indexnow_cycle
+    assert hasattr(run_indexnow_cycle, "main")
+
 
