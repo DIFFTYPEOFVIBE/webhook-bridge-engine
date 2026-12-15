@@ -38,10 +38,11 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install HTTP client dependency
+      - name: Install dependencies for smoke and IndexNow sync
         run: |
           python -m pip install --upgrade pip
-          pip install httpx
+          pip install httpx "sqlalchemy[asyncio]" asyncpg
+
 
       - name: Run live deployment smoke checks
         id: smoke_check
@@ -128,4 +129,16 @@ PY
             echo "[INCIDENT SUMMARY] No smoke-report.json artifact produced (check missing base URL or early exit)."
             echo "No \`smoke-report.json\` output was captured before exit." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Submit IndexNow batch and retry failures after smoke check passes
+        if: success() && steps.smoke_check.outcome == 'success'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          INDEXNOW_KEY_LOCATION: ${{ secrets.INDEXNOW_KEY_LOCATION }}
+        run: |
+          python scripts/submit_integration_indexnow.py --batch-size 500
+          python scripts/retry_indexnow_failures.py --max-attempts 5
+
 
