@@ -12,6 +12,9 @@ on:
         required: false
         default: ""
 
+  repository_dispatch:
+    types: [render-deploy-finished]
+
 concurrency:
   group: post-deploy-smoke
   cancel-in-progress: false
@@ -23,7 +26,7 @@ jobs:
 
     env:
       PYTHONPATH: ${{ github.workspace }}
-      SMOKE_BASE_URL: ${{ inputs.base_url || secrets.SMOKE_BASE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
+      SMOKE_BASE_URL: ${{ github.event.client_payload.base_url || inputs.base_url || secrets.SMOKE_BASE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
 
     steps:
       - name: Checkout repository
@@ -48,10 +51,12 @@ jobs:
             exit 1
           fi
 
+          TARGET_SLUG="${{ github.event.client_payload.slug || inputs.slug }}"
           SLUG_ARG=""
-          if [ -n "${{ inputs.slug }}" ]; then
-            SLUG_ARG="--slug ${{ inputs.slug }}"
+          if [ -n "${TARGET_SLUG}" ]; then
+            SLUG_ARG="--slug ${TARGET_SLUG}"
           fi
+
 
           set +e
           python scripts/smoke_live_deployment.py \
