@@ -171,8 +171,8 @@ export async function generateMetadata({
 
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com").replace(/\/$/, "");
   const canonicalUrl = `${baseUrl}/integrations/${recipe.source_slug}-to-${recipe.target_slug}`;
-  const title = `Connect ${recipe.source_name} to ${recipe.target_name} | Webhook Sync Bridge`;
-  const description = `Automate real-time data sync from ${recipe.source_name} to ${recipe.target_name}. Includes pre-built JSON field mappings, HMAC signatures, and zero-loss retries.`;
+  const title = `Connect ${recipe.source_name} to ${recipe.target_name} | WebhookMatrix`;
+  const description = `Automate real-time data sync from ${recipe.source_name} to ${recipe.target_name} with WebhookMatrix. Includes pre-built JSON field mappings, HMAC signatures, and zero-loss retries.`;
 
   return {
     title,

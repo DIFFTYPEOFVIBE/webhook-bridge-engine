@@ -107,9 +107,9 @@ export async function generateMetadata(): Promise<Metadata> {
     "https://example.com"
   ).replace(/\/+$/, "");
 
-  const title = "B2B Webhook & Integration Recipes Directory";
+  const title = "WebhookMatrix — B2B Webhook & Integration Recipes Directory";
   const description =
-    "Browse pre-built webhook transformations, field mappings, and idempotent delivery recipes across CRM, billing, and database tools.";
+    "Browse pre-built webhook transformations, field mappings, and guaranteed delivery recipes across CRM, billing, and database tools on WebhookMatrix.";
 
   return {
     title,
@@ -156,7 +156,7 @@ export default async function IntegrationsDirectoryPage() {
             Integration Catalog ({recipes.length} published recipes)
           </p>
           <h1 className="text-3xl font-bold tracking-tight">
-            Webhook &amp; Integration Recipes
+            WebhookMatrix Integration Directory
           </h1>
           <p className="text-base text-neutral-600">
             Select a source-to-target bridge to inspect field mappings and sample payloads, or launch a custom endpoint immediately.

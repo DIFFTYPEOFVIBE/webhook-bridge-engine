@@ -17,7 +17,7 @@ def _get_base_url() -> str:
         os.getenv("NEXT_PUBLIC_SITE_URL")
         or os.getenv("SITE_URL")
         or os.getenv("RENDER_EXTERNAL_URL")
-        or "https://webhook-bridge-api.onrender.com"
+        or "https://webhookmatrix.com"
     ).strip()
     if not raw.startswith(("http://", "https://")):
         raw = f"https://{raw}"
