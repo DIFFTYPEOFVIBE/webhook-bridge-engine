@@ -39,6 +39,18 @@ Host: {base_url}
     return Response(content=content, media_type="text/plain; charset=utf-8")
 
 
+@router.get("/{filename}.txt", response_class=Response)
+async def indexnow_key_file(filename: str) -> Response:
+    configured_key = (
+        os.getenv("INDEXNOW_KEY")
+        or "3c3fa5a2c6d4c247eb8374d881af79c5"
+    ).strip()
+    if filename == configured_key:
+        return Response(content=f"{configured_key}\n", media_type="text/plain; charset=utf-8")
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+
+
+
 @router.get("/sitemap.xml", response_class=Response)
 async def sitemap_xml(db: AsyncSession = Depends(get_db_session)) -> Response:
     base_url = _get_base_url()
