@@ -1,0 +1,52 @@
+name: Integration & Billing Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: integration-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+      STRIPE_WEBHOOK_SECRET: whsec_ci_test_secret_key
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+          pip install pytest pytest-asyncio httpx aiosqlite fastapi pydantic "sqlalchemy[asyncio]"
+
+      - name: Run async pytest across webhook, billing, and quota suites
+        run: |
+          pytest -v \
+            tests/test_webhooks_pipeline.py \
+            tests/test_stripe_billing.py \
+            tests/test_workspace_quotas.py \
+            tests/test_webhooks_429_quotas.py \
+            tests/test_verify_prelaunch.py \
+            tests/test_indexnow_pipeline.py \
+            tests/test_healthz.py \
+            tests/test_main_app.py

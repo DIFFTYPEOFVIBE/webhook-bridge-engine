@@ -1,0 +1,81 @@
+import type { MetadataRoute } from "next";
+import { Pool } from "pg";
+
+export const revalidate = 3600;
+
+interface PublishedRecipeSlugRow {
+  source_slug: string;
+  target_slug: string;
+  updated_at: string | Date;
+}
+
+const globalForPg = globalThis as typeof globalThis & { __pseoPgPool?: Pool };
+
+function getPgPool(): Pool {
+  if (!globalForPg.__pseoPgPool) {
+    globalForPg.__pseoPgPool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 5,
+    });
+  }
+  return globalForPg.__pseoPgPool;
+}
+
+function getBaseUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    process.env.SITE_URL ??
+    "https://example.com";
+  return raw.trim().replace(/\/+$/, "");
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const baseUrl = getBaseUrl();
+  const now = new Date();
+
+  const staticEntries: MetadataRoute.Sitemap = [
+    {
+      url: baseUrl,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 1.0,
+    },
+    {
+      url: `${baseUrl}/integrations`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+  ];
+
+  if (!process.env.DATABASE_URL) {
+    return staticEntries;
+  }
+
+  const pool = getPgPool();
+  const { rows } = await pool.query<PublishedRecipeSlugRow>(
+    `
+    SELECT
+      source_slug,
+      target_slug,
+      updated_at
+    FROM integration_recipes
+    WHERE is_published = TRUE
+    ORDER BY source_slug ASC, target_slug ASC
+    `
+  );
+
+  const recipeEntries: MetadataRoute.Sitemap = rows.map((row) => {
+    const parsedDate = new Date(row.updated_at);
+    const lastModified = Number.isNaN(parsedDate.getTime()) ? now : parsedDate;
+
+    return {
+      url: `${baseUrl}/integrations/${row.source_slug}-to-${row.target_slug}`,
+      lastModified,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    };
+  });
+
+  return [...staticEntries, ...recipeEntries];
+}

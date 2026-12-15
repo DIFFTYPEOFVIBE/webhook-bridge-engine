@@ -1,0 +1,47 @@
+# Git & CI metadata
+.git/
+.github/
+.gitignore
+
+# Virtual environments & local tool caches
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Python bytecode & logs
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+
+# Node.js / Next.js artifacts (if frontend lives in the same repo)
+node_modules/
+.next/
+out/
+web/node_modules/
+web/.next/
+web/out/
+
+# Test suites & local fixtures
+tests/
+**/__pycache__/
+
+# Local environment & secret files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+

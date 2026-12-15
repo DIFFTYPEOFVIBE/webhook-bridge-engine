@@ -1,0 +1,57 @@
+databases:
+  - name: webhook-bridge-postgres
+    databaseName: webhook_bridge
+    user: webhook_admin
+    plan: free
+    region: oregon
+
+services:
+  # 1. FastAPI Webhook Ingestion API & Stripe Billing Router
+  - type: web
+    name: webhook-bridge-api
+    runtime: python
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --workers 2 --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: webhook-bridge-postgres
+          property: connectionString
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: INDEXNOW_KEY
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: "*"
+
+  # 2. Asynchronous Webhook Retry & Outbound Delivery Worker
+  - type: worker
+    name: webhook-delivery-worker
+    runtime: python
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: python -m workers.webhook_delivery_worker
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: webhook-bridge-postgres
+          property: connectionString
+
+  # 3. Scheduled IndexNow SEO Sync (Every 6 hours)
+  - type: cron
+    name: indexnow-cron-sync
+    runtime: python
+    schedule: "0 */6 * * *"
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: python scripts/submit_integration_indexnow.py --batch-size 500 && python scripts/retry_indexnow_failures.py --max-attempts 5
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: webhook-bridge-postgres
+          property: connectionString
+      - key: INDEXNOW_KEY
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false

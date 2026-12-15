@@ -1,0 +1,59 @@
+name: IndexNow Submissions & Retries
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      batch_size:
+        description: "URLs per IndexNow POST batch"
+        required: false
+        default: "500"
+      max_attempts:
+        description: "Max retry attempts per failed batch"
+        required: false
+        default: "5"
+
+concurrency:
+  group: indexnow-cron-workflow
+  cancel-in-progress: false
+
+jobs:
+  indexnow-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+      INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+      INDEXNOW_KEY_LOCATION: ${{ secrets.INDEXNOW_KEY_LOCATION }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+          pip install httpx "sqlalchemy[asyncio]" asyncpg
+
+      - name: Submit newly published integration recipe URLs to IndexNow
+        run: |
+          BATCH_SIZE="${{ github.event.inputs.batch_size || '500' }}"
+          python scripts/submit_integration_indexnow.py --batch-size "${BATCH_SIZE}"
+
+      - name: Retry unresolved IndexNow batch failures
+        run: |
+          MAX_ATTEMPTS="${{ github.event.inputs.max_attempts || '5' }}"
+          python scripts/retry_indexnow_failures.py --max-attempts "${MAX_ATTEMPTS}"

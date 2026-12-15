@@ -1,0 +1,91 @@
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from routers import healthz as healthz_mod
+from routers import stripe_billing as stripe_billing_mod
+from routers import webhooks_enforced as webhooks_enforced_mod
+from routers.healthz import router as healthz_router
+from routers.stripe_billing import router as stripe_billing_router
+from routers.webhooks_enforced import router as webhooks_enforced_router
+
+
+def _normalize_database_url(raw_url: str) -> str:
+    url = raw_url.strip()
+    if url.startswith("postgresql+asyncpg://"):
+        return url
+    if url.startswith("postgresql://"):
+        return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql+asyncpg://", 1)
+    return url
+
+
+def _allowed_origins() -> list[str]:
+    raw = os.getenv("ALLOWED_ORIGINS", "")
+    if not raw.strip():
+        return []
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if not database_url:
+        raise RuntimeError("DATABASE_URL environment variable is required to start the API.")
+
+    engine = create_async_engine(
+        _normalize_database_url(database_url),
+        pool_pre_ping=True,
+        pool_size=10,
+        max_overflow=20,
+        echo=False,
+    )
+    session_factory = async_sessionmaker(
+        engine,
+        expire_on_commit=False,
+        class_=AsyncSession,
+    )
+
+    async def provide_db_session() -> AsyncIterator[AsyncSession]:
+        async with session_factory() as session:
+            yield session
+
+    app.state.db_engine = engine
+    app.state.db_session_factory = session_factory
+
+    app.dependency_overrides[webhooks_enforced_mod.get_db_session] = provide_db_session
+    app.dependency_overrides[stripe_billing_mod.get_db_session] = provide_db_session
+    app.dependency_overrides[healthz_mod.get_db_session] = provide_db_session
+
+    try:
+        yield
+    finally:
+        app.dependency_overrides.clear()
+        await engine.dispose()
+
+
+app = FastAPI(
+    title="Webhook Integration & Billing API",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+origins = _allowed_origins()
+if origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+app.include_router(healthz_router)
+app.include_router(webhooks_enforced_router)
+app.include_router(stripe_billing_router)
+
