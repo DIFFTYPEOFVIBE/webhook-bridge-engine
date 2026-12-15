@@ -12,49 +12,50 @@ except ImportError:
     psycopg = None
     dict_row = None
 
-ALERT_SQL = """
-WITH metrics AS (
+HEALTH_SQL = """
+WITH unresolved_failures AS (
     SELECT
+        COUNT(*) AS unresolved_failure_batches,
+        COALESCE(SUM(url_count), 0) AS unresolved_affected_urls,
         COUNT(*) FILTER (
-            WHERE resolved_at IS NULL
-              AND COALESCE(attempt_count, 0) >= COALESCE(max_attempts, 5)
-        ) AS exhausted_batch_count,
-        COALESCE(SUM(url_count) FILTER (
-            WHERE resolved_at IS NULL
-              AND COALESCE(attempt_count, 0) >= COALESCE(max_attempts, 5)
-        ), 0) AS exhausted_url_count,
+            WHERE COALESCE(attempt_count, 0) >= COALESCE(max_attempts, 5)
+        ) AS exhausted_batches,
         COUNT(*) FILTER (
-            WHERE resolved_at IS NULL
-              AND http_status >= 400
+            WHERE http_status >= 400
               AND http_status < 500
               AND http_status <> 429
-        ) AS persistent_4xx_batch_count
+        ) AS non_429_4xx_batches,
+        COUNT(*) FILTER (
+            WHERE http_status IS NULL
+               OR http_status = 429
+               OR http_status >= 500
+        ) AS transient_error_batches
     FROM indexnow_batch_failures
+    WHERE resolved_at IS NULL
 ),
-stale_recipes AS (
+unsubmitted_recipes AS (
     SELECT
-        COUNT(*) AS stale_unsubmitted_recipe_count,
-        MIN(published_at) AS oldest_stale_published_at
+        COUNT(*) AS unsubmitted_published_recipes,
+        COUNT(*) FILTER (
+            WHERE published_at < NOW() - INTERVAL '30 minutes'
+        ) AS stale_unsubmitted_recipes
     FROM integration_recipes
     WHERE status = 'published'
       AND indexnow_submitted_at IS NULL
-      AND published_at <= NOW() - INTERVAL '30 minutes'
 )
 SELECT
-    m.exhausted_batch_count,
-    m.exhausted_url_count,
-    m.persistent_4xx_batch_count,
-    s.stale_unsubmitted_recipe_count,
-    s.oldest_stale_published_at,
-    CASE
-        WHEN m.persistent_4xx_batch_count > 0 THEN 'ALERT_4XX_PAYLOAD_OR_AUTH'
-        WHEN m.exhausted_batch_count > 0 THEN 'ALERT_EXHAUSTED_BATCHES'
-        WHEN s.stale_unsubmitted_recipe_count > 0 THEN 'ALERT_STALE_UNSUBMITTED_RECIPES'
-        ELSE 'OK'
-    END AS alert_status
-FROM metrics m
-CROSS JOIN stale_recipes s;
+    uf.unresolved_failure_batches,
+    uf.unresolved_affected_urls,
+    uf.exhausted_batches,
+    uf.non_429_4xx_batches,
+    uf.transient_error_batches,
+    ur.unsubmitted_published_recipes,
+    ur.stale_unsubmitted_recipes
+FROM unresolved_failures uf
+CROSS JOIN unsubmitted_recipes ur;
 """
+
+ALERT_SQL = HEALTH_SQL
 
 
 def _normalize_database_url(raw_url: str) -> str:
@@ -66,52 +67,81 @@ def _normalize_database_url(raw_url: str) -> str:
     return url
 
 
-def execute_probe(database_url: str) -> Dict[str, Any]:
-    dsn = _normalize_database_url(database_url)
-
-    # 1. Try psycopg (v3)
-    if psycopg is not None:
-        conn_kwargs = {"row_factory": dict_row} if dict_row is not None else {}
-        with psycopg.connect(dsn, **conn_kwargs) as conn:
-            with conn.cursor() as cur:
-                cur.execute(ALERT_SQL)
-                row = cur.fetchone()
-                return dict(row or {})
-
-    # 2. Fallback to psycopg2 (v2)
+def _connect_db(database_url: str):
+    clean_url = _normalize_database_url(database_url)
     try:
-        import psycopg2
-        import psycopg2.extras
+        import psycopg  # type: ignore
 
-        with psycopg2.connect(dsn) as conn:
-            with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
-                cur.execute(ALERT_SQL)
-                row = cur.fetchone()
-                return dict(row or {})
+        return psycopg.connect(clean_url)
     except ImportError:
-        raise RuntimeError("Neither 'psycopg' (v3) nor 'psycopg2' is installed.")
+        import psycopg2  # type: ignore
+
+        return psycopg2.connect(clean_url)
+
+
+def execute_probe(database_url: str) -> Dict[str, Any]:
+    with _connect_db(database_url) as conn:
+        with conn.cursor() as cur:
+            cur.execute(HEALTH_SQL)
+            row = cur.fetchone()
+
+    if row is None:
+        return {
+            "unresolved_failure_batches": 0,
+            "unresolved_affected_urls": 0,
+            "exhausted_batches": 0,
+            "non_429_4xx_batches": 0,
+            "transient_error_batches": 0,
+            "unsubmitted_published_recipes": 0,
+            "stale_unsubmitted_recipes": 0,
+        }
+
+    if isinstance(row, dict):
+        res = dict(row)
+        res.setdefault("unresolved_failure_batches", int(row.get("unresolved_failure_batches") or 0))
+        res.setdefault("unresolved_affected_urls", int(row.get("unresolved_affected_urls") or 0))
+        res.setdefault("exhausted_batches", int(row.get("exhausted_batches") or row.get("exhausted_batch_count") or 0))
+        res.setdefault("exhausted_batch_count", int(row.get("exhausted_batch_count") or row.get("exhausted_batches") or 0))
+        res.setdefault("non_429_4xx_batches", int(row.get("non_429_4xx_batches") or row.get("persistent_4xx_batch_count") or 0))
+        res.setdefault("persistent_4xx_batch_count", int(row.get("persistent_4xx_batch_count") or row.get("non_429_4xx_batches") or 0))
+        res.setdefault("transient_error_batches", int(row.get("transient_error_batches") or 0))
+        res.setdefault("unsubmitted_published_recipes", int(row.get("unsubmitted_published_recipes") or 0))
+        res.setdefault("stale_unsubmitted_recipes", int(row.get("stale_unsubmitted_recipes") or row.get("stale_unsubmitted_recipe_count") or 0))
+        res.setdefault("stale_unsubmitted_recipe_count", int(row.get("stale_unsubmitted_recipe_count") or row.get("stale_unsubmitted_recipes") or 0))
+        return res
+
+    return {
+        "unresolved_failure_batches": int(row[0] or 0),
+        "unresolved_affected_urls": int(row[1] or 0),
+        "exhausted_batches": int(row[2] or 0),
+        "non_429_4xx_batches": int(row[3] or 0),
+        "transient_error_batches": int(row[4] or 0),
+        "unsubmitted_published_recipes": int(row[5] or 0),
+        "stale_unsubmitted_recipes": int(row[6] or 0),
+    }
 
 
 def fetch_health_snapshot(database_url: str) -> Dict[str, Any]:
     return execute_probe(database_url)
 
 
-def determine_alert_status(snapshot: Dict[str, Any]) -> str:
-    if snapshot.get("alert_status"):
-        return snapshot["alert_status"]
-    persistent_4xx = snapshot.get("non_429_4xx_batches") or snapshot.get("persistent_4xx_batch_count") or 0
-    exhausted = snapshot.get("exhausted_batches") or snapshot.get("exhausted_batch_count") or 0
-    stale = snapshot.get("stale_unsubmitted_recipes") or snapshot.get("stale_unsubmitted_recipe_count") or 0
-    if persistent_4xx > 0:
+def classify_alert_status(snapshot: dict) -> str:
+    if int(snapshot.get("non_429_4xx_batches", snapshot.get("persistent_4xx_batch_count", 0)) or 0) > 0:
         return "ALERT_4XX_PAYLOAD_OR_AUTH"
-    if exhausted > 0:
+    if int(snapshot.get("exhausted_batches", snapshot.get("exhausted_batch_count", 0)) or 0) > 0:
         return "ALERT_EXHAUSTED_BATCHES"
-    if stale > 0:
+    if int(snapshot.get("stale_unsubmitted_recipes", snapshot.get("stale_unsubmitted_recipe_count", 0)) or 0) > 0:
         return "ALERT_STALE_UNSUBMITTED_RECIPES"
     return "OK"
 
 
-def send_webhook_alert(webhook_url: str, payload: dict, timeout_seconds: float = 10.0) -> bool:
+determine_alert_status = classify_alert_status
+
+
+def send_webhook_alert(webhook_url: str, payload: dict, timeout: float = 5.0, **kwargs) -> bool:
+    if not webhook_url:
+        return False
+    actual_timeout = float(kwargs.get("timeout_seconds", timeout))
     body = json.dumps(payload, default=str).encode("utf-8")
     req = request.Request(
         url=webhook_url,
@@ -123,14 +153,12 @@ def send_webhook_alert(webhook_url: str, payload: dict, timeout_seconds: float =
         method="POST",
     )
     try:
-        with request.urlopen(req, timeout=timeout_seconds) as resp:
+        with request.urlopen(req, timeout=actual_timeout) as resp:
             return 200 <= resp.status < 300
-    except (error.URLError, TimeoutError, ValueError) as exc:
-        print(
-            json.dumps({"webhook_alert": "FAILED", "detail": str(exc)}),
-            file=sys.stderr,
-        )
+    except (error.URLError, TimeoutError, OSError) as exc:
+        print(f"webhook_alert: FAILED ({exc})", file=sys.stderr)
         return False
+
 
 
 def main() -> int:
