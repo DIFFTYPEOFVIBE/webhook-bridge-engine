@@ -8,12 +8,37 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
+def _load_dotenv_if_present(env_path: Path) -> None:
+    """Auto-load .env file if it exists so users don't need shell-specific export commands."""
+    if not env_path.is_file():
+        return
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(dotenv_path=env_path, override=False)
+    except ImportError:
+        try:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    k = k.strip()
+                    v = v.strip().strip("'\"")
+                    if k and k not in os.environ:
+                        os.environ[k] = v
+        except Exception:
+            pass
+
+
 def _build_env() -> dict[str, str]:
+    _load_dotenv_if_present(REPO_ROOT / ".env")
     env = os.environ.copy()
     existing_pp = env.get("PYTHONPATH", "").strip()
     root_str = str(REPO_ROOT)
     env["PYTHONPATH"] = f"{root_str}{os.pathsep}{existing_pp}" if existing_pp else root_str
     return env
+
 
 
 def _run_script(script_rel_path: str, extra_args: list[str], env: dict[str, str]) -> int:
