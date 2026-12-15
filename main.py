@@ -89,3 +89,10 @@ app.include_router(healthz_router)
 app.include_router(webhooks_enforced_router)
 app.include_router(stripe_billing_router)
 
+
+
+if __name__ == "__main__":
+    import uvicorn
+    port = int(os.getenv("PORT", "10000"))
+    uvicorn.run(app, host="0.0.0.0", port=port, proxy_headers=True, forwarded_allow_ips="*")
+
