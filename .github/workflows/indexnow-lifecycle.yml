@@ -5,33 +5,52 @@ on:
     - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
+      batch_size:
+        description: "Batch size passed to submit_integration_indexnow.py"
+        required: false
+        default: "500"
       max_attempts:
         description: "Max retry attempts passed to retry_indexnow_failures.py"
         required: false
         default: "5"
+      dry_run:
+        description: "Run submit and retry in dry-run mode (true/false)"
+        required: false
+        type: choice
+        default: "false"
+        options:
+          - "false"
+          - "true"
 
 concurrency:
-  group: indexnow-lifecycle-prod
+  group: indexnow-lifecycle-production
   cancel-in-progress: false
 
 jobs:
-  run-lifecycle:
+  indexnow-lifecycle:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: |
+            requirements*.txt
+            pyproject.toml
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install "psycopg[binary]"
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
 
-      - name: Submit new recipes, retry failures, and check health
+      - name: Run IndexNow submit, retry, and health check
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
@@ -39,9 +58,22 @@ jobs:
           INDEXNOW_KEY_LOCATION: ${{ secrets.INDEXNOW_KEY_LOCATION }}
           INDEXNOW_ALERT_WEBHOOK_URL: ${{ secrets.INDEXNOW_ALERT_WEBHOOK_URL }}
           INDEXNOW_ALERT_WEBHOOK_TIMEOUT: ${{ secrets.INDEXNOW_ALERT_WEBHOOK_TIMEOUT }}
+          BATCH_SIZE: ${{ inputs.batch_size || '500' }}
+          MAX_ATTEMPTS: ${{ inputs.max_attempts || '5' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: |
           set -euo pipefail
-          MAX_ATTEMPTS="${{ github.event.inputs.max_attempts || '5' }}"
-          PYTHONPATH=. python scripts/submit_integration_indexnow.py --batch-size 500
-          PYTHONPATH=. python scripts/retry_indexnow_failures.py --max-attempts "${MAX_ATTEMPTS}"
-          PYTHONPATH=. python scripts/check_indexnow_health.py
+          export PYTHONPATH="${PYTHONPATH:-.}"
+          if [[ ":${PYTHONPATH}:" != *":.:"* ]]; then
+            export PYTHONPATH=".:${PYTHONPATH}"
+          fi
+
+          EXTRA_FLAGS=()
+          if [ "${DRY_RUN}" = "true" ]; then
+            EXTRA_FLAGS+=(--dry-run)
+          fi
+
+          python scripts/submit_integration_indexnow.py --batch-size "${BATCH_SIZE}" "${EXTRA_FLAGS[@]}"
+          python scripts/retry_indexnow_failures.py --max-attempts "${MAX_ATTEMPTS}" "${EXTRA_FLAGS[@]}"
+          python scripts/check_indexnow_health.py
+
