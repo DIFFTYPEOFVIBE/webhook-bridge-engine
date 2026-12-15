@@ -92,6 +92,25 @@ def execute_probe(database_url: str) -> Dict[str, Any]:
         raise RuntimeError("Neither 'psycopg' (v3) nor 'psycopg2' is installed.")
 
 
+def fetch_health_snapshot(database_url: str) -> Dict[str, Any]:
+    return execute_probe(database_url)
+
+
+def determine_alert_status(snapshot: Dict[str, Any]) -> str:
+    if snapshot.get("alert_status"):
+        return snapshot["alert_status"]
+    persistent_4xx = snapshot.get("non_429_4xx_batches") or snapshot.get("persistent_4xx_batch_count") or 0
+    exhausted = snapshot.get("exhausted_batches") or snapshot.get("exhausted_batch_count") or 0
+    stale = snapshot.get("stale_unsubmitted_recipes") or snapshot.get("stale_unsubmitted_recipe_count") or 0
+    if persistent_4xx > 0:
+        return "ALERT_4XX_PAYLOAD_OR_AUTH"
+    if exhausted > 0:
+        return "ALERT_EXHAUSTED_BATCHES"
+    if stale > 0:
+        return "ALERT_STALE_UNSUBMITTED_RECIPES"
+    return "OK"
+
+
 def send_webhook_alert(webhook_url: str, payload: dict, timeout_seconds: float = 10.0) -> bool:
     body = json.dumps(payload, default=str).encode("utf-8")
     req = request.Request(
@@ -124,7 +143,7 @@ def main() -> int:
         return 2
 
     try:
-        payload = execute_probe(database_url)
+        payload = fetch_health_snapshot(database_url)
     except Exception as exc:
         print(
             json.dumps({"alert_status": "ERROR", "detail": str(exc)}),
@@ -132,12 +151,17 @@ def main() -> int:
         )
         return 2
 
+    payload = dict(payload or {})
     if payload.get("oldest_stale_published_at") is not None and hasattr(
         payload["oldest_stale_published_at"], "isoformat"
     ):
         payload["oldest_stale_published_at"] = payload["oldest_stale_published_at"].isoformat()
 
-    alert_status = payload.get("alert_status", "ERROR")
+    alert_status = payload.get("alert_status")
+    if not alert_status:
+        alert_status = determine_alert_status(payload)
+        payload["alert_status"] = alert_status
+
     payload["checked_at"] = datetime.now(timezone.utc).isoformat()
     payload["source"] = "scripts/check_indexnow_health.py"
 
@@ -149,6 +173,11 @@ def main() -> int:
             timeout = 10.0
         delivered = send_webhook_alert(webhook_url, payload, timeout_seconds=timeout)
         payload["webhook_delivered"] = delivered
+        if not delivered:
+            print(
+                json.dumps({"webhook_alert": "FAILED", "detail": "Webhook alert failed to deliver"}),
+                file=sys.stderr,
+            )
 
     print(json.dumps(payload, default=str))
 

@@ -158,4 +158,45 @@ def test_webhook_failure_still_exits_1(monkeypatch, capsys):
     assert code == 1
     assert out["webhook_delivered"] is False
 
+def _run_health_with_rows(monkeypatch, capsys, rows_summary, webhook_ok=True):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://test:test@localhost:5432/test_db")
+    if webhook_ok is not None:
+        monkeypatch.setenv("INDEXNOW_ALERT_WEBHOOK_URL", "https://example.invalid/webhook")
+
+    with (
+        patch.object(health_mod, "fetch_health_snapshot", return_value=rows_summary),
+        patch.object(health_mod, "send_webhook_alert", return_value=webhook_ok) as mock_wh,
+    ):
+        exit_code = health_mod.main()
+
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out) if captured.out.strip() else {}
+    return exit_code, payload, captured.err, mock_wh
+
+
+def test_429_does_not_trigger_4xx_payload_or_auth_alert(monkeypatch, capsys):
+    snapshot = {
+        "exhausted_batches": 0,
+        "non_429_4xx_batches": 0,
+        "stale_unsubmitted_recipes": 0,
+    }
+    code, payload, _, mock_wh = _run_health_with_rows(monkeypatch, capsys, snapshot, webhook_ok=None)
+    assert code == 0
+    assert payload["alert_status"] == "OK"
+    mock_wh.assert_not_called()
+
+
+def test_stale_recipes_triggers_exit_1_and_webhook(monkeypatch, capsys):
+    snapshot = {
+        "exhausted_batches": 0,
+        "non_429_4xx_batches": 0,
+        "stale_unsubmitted_recipes": 3,
+    }
+    code, payload, err, mock_wh = _run_health_with_rows(monkeypatch, capsys, snapshot, webhook_ok=False)
+    assert code == 1
+    assert payload["alert_status"] == "ALERT_STALE_UNSUBMITTED_RECIPES"
+    assert payload["webhook_delivered"] is False
+    assert "webhook_alert" in err
+    mock_wh.assert_called_once()
+
 
