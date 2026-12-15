@@ -11,7 +11,8 @@ services:
     name: webhook-bridge-api
     runtime: python
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --workers 2 --proxy-headers --forwarded-allow-ips='*'
+    preDeployCommand: python -m alembic upgrade head
+    startCommand: python main.py
     healthCheckPath: /healthz
     envVars:
       - key: DATABASE_URL
