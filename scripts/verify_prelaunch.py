@@ -114,6 +114,8 @@ async def check_database_schema_and_recipes(
     }
 
 
+
+
 async def run_verification(min_published_recipes: int = 1) -> tuple[bool, dict[str, Any]]:
     env_report = check_required_env_vars()
     database_url = os.getenv("DATABASE_URL", "").strip()
