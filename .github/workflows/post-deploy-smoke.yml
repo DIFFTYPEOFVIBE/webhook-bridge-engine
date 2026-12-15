@@ -41,6 +41,7 @@ jobs:
           pip install httpx
 
       - name: Run live deployment smoke checks
+        id: smoke_check
         run: |
           if [ -z "${SMOKE_BASE_URL}" ]; then
             echo "Missing SMOKE_BASE_URL or NEXT_PUBLIC_SITE_URL." >&2
@@ -52,7 +53,74 @@ jobs:
             SLUG_ARG="--slug ${{ inputs.slug }}"
           fi
 
+          set +e
           python scripts/smoke_live_deployment.py \
             --base-url "${SMOKE_BASE_URL}" \
             --timeout 10 \
-            ${SLUG_ARG}
+            ${SLUG_ARG} | tee smoke-report.json
+          SMOKE_EXIT=${PIPESTATUS[0]}
+          set -e
+
+          exit "${SMOKE_EXIT}"
+
+      - name: Log incident summary on smoke failure
+        if: failure() && steps.smoke_check.outcome == 'failure'
+        shell: bash
+        run: |
+          echo "::error title=Live Deployment Smoke Check Failed::Target=${SMOKE_BASE_URL} WorkflowRun=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+          {
+            echo "## Live Deployment Smoke Incident Summary"
+            echo ""
+            echo "- **Target Base URL:** \`${SMOKE_BASE_URL:-<unset>}\`"
+            echo "- **Workflow Run:** [${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+            echo "- **Commit SHA:** \`${{ github.sha }}\`"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -s smoke-report.json ]; then
+            python - <<'PY'
+import json
+import os
+from pathlib import Path
+
+report_path = Path("smoke-report.json")
+summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+
+try:
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+except Exception as exc:
+    msg = f"Failed to parse smoke-report.json: {exc}"
+    print(f"[INCIDENT SUMMARY] {msg}")
+    if summary_file:
+        with open(summary_file, "a", encoding="utf-8") as fh:
+            fh.write(f"{msg}\n")
+    raise SystemExit(0)
+
+checks = data.get("checks", {})
+print("[INCIDENT SUMMARY] Failed smoke checks:")
+lines = [
+    "| Probe | Status | HTTP | Latency (ms) | Detail |",
+    "| --- | --- | --- | --- | --- |",
+]
+
+for name, info in checks.items():
+    ok = bool(info.get("ok"))
+    status_code = info.get("status_code", "-")
+    latency = info.get("latency_ms", "-")
+    detail = info.get("error") or info.get("url") or "-"
+    if not ok:
+        print(f"  - {name}: status={status_code}, latency_ms={latency}, detail={detail}")
+    lines.append(
+        f"| `{name}` | {'PASS' if ok else 'FAIL'} | `{status_code}` | `{latency}` | {detail} |"
+    )
+
+if summary_file:
+    with open(summary_file, "a", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+PY
+          else
+            echo "[INCIDENT SUMMARY] No smoke-report.json artifact produced (check missing base URL or early exit)."
+            echo "No \`smoke-report.json\` output was captured before exit." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
