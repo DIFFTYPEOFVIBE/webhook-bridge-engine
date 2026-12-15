@@ -26,7 +26,7 @@ jobs:
 
     env:
       PYTHONPATH: ${{ github.workspace }}
-      SMOKE_BASE_URL: ${{ github.event.client_payload.base_url || inputs.base_url || secrets.SMOKE_BASE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
+      SMOKE_BASE_URL: ${{ inputs.base_url || github.event.client_payload.base_url || secrets.SMOKE_BASE_URL || secrets.NEXT_PUBLIC_SITE_URL }}
 
     steps:
       - name: Checkout repository
@@ -51,7 +51,7 @@ jobs:
             exit 1
           fi
 
-          TARGET_SLUG="${{ github.event.client_payload.slug || inputs.slug }}"
+          TARGET_SLUG="${{ inputs.slug || github.event.client_payload.slug }}"
           SLUG_ARG=""
           if [ -n "${TARGET_SLUG}" ]; then
             SLUG_ARG="--slug ${TARGET_SLUG}"
