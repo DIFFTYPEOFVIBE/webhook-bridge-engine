@@ -11,6 +11,38 @@ INITIAL_RECIPES: list[dict[str, Any]] = [
     {
         "source_slug": "stripe",
         "source_name": "Stripe",
+        "target_slug": "slack",
+        "target_name": "Slack",
+        "category": "webhook",
+        "summary": "Forward Stripe customer, invoice, and payment events into Slack channels with real-time alerting.",
+        "field_mappings": {
+            "fields": {
+                "event": "type",
+                "customer_email": "data.object.customer_email",
+                "amount": "data.object.amount_paid",
+            },
+            "items": [
+                {"sourcePath": "type", "targetField": "event", "transformType": "direct_path"},
+                {"sourcePath": "data.object.customer_email", "targetField": "customer_email", "transformType": "lowercase_trim"},
+                {"sourcePath": "data.object.amount_paid", "targetField": "amount", "transformType": "integer"},
+            ],
+        },
+        "sample_payload": {
+            "id": "evt_stripe_slack_1",
+            "type": "invoice.payment_succeeded",
+            "data": {
+                "object": {
+                    "customer_email": "billing@example.com",
+                    "amount_paid": 4900,
+                }
+            },
+        },
+        "is_published": True,
+    },
+
+    {
+        "source_slug": "stripe",
+        "source_name": "Stripe",
         "target_slug": "gohighlevel",
         "target_name": "GoHighLevel",
         "category": "crm",
