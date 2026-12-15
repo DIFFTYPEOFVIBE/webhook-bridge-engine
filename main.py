@@ -50,6 +50,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         expire_on_commit=False,
         class_=AsyncSession,
     )
+    from models.integrations import Base
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    try:
+        from scripts.seed_recipes import seed_recipes
+        await seed_recipes(session_factory)
+    except Exception:
+        pass
+
 
     async def provide_db_session() -> AsyncIterator[AsyncSession]:
         async with session_factory() as session:
