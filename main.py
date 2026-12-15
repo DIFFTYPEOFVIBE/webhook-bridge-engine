@@ -7,9 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from routers import healthz as healthz_mod
+from routers import seo as seo_mod
 from routers import stripe_billing as stripe_billing_mod
 from routers import webhooks_enforced as webhooks_enforced_mod
 from routers.healthz import router as healthz_router
+from routers.seo import router as seo_router
 from routers.stripe_billing import router as stripe_billing_router
 from routers.webhooks_enforced import router as webhooks_enforced_router
 
@@ -71,6 +73,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.dependency_overrides[webhooks_enforced_mod.get_db_session] = provide_db_session
     app.dependency_overrides[stripe_billing_mod.get_db_session] = provide_db_session
     app.dependency_overrides[healthz_mod.get_db_session] = provide_db_session
+    app.dependency_overrides[seo_mod.get_db_session] = provide_db_session
 
     try:
         yield
@@ -98,6 +101,8 @@ if origins:
 app.include_router(healthz_router)
 app.include_router(webhooks_enforced_router)
 app.include_router(stripe_billing_router)
+app.include_router(seo_router)
+
 
 
 
