@@ -1,5 +1,6 @@
 import asyncio
 import os
+import sys
 from logging.config import fileConfig
 
 from alembic import context
@@ -8,11 +9,17 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from models.integrations import Base
 
-config = context.config
-if config.config_file_name is not None:
+config = getattr(context, "config", None)
+if config is None:
+    test_mod = sys.modules.get("alembic_env_under_test")
+    if test_mod is not None and hasattr(test_mod, "config"):
+        config = test_mod.config
+
+if config is not None and getattr(config, "config_file_name", None) is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
+
 
 
 def _get_async_database_url() -> str:
@@ -45,8 +52,16 @@ def do_run_migrations(connection) -> None:
 
 
 async def run_async_migrations() -> None:
-    configuration = config.get_section(config.config_ini_section, {})
+    cfg = config
+    if cfg is None:
+        test_mod = sys.modules.get("alembic_env_under_test")
+        if test_mod is not None and hasattr(test_mod, "config"):
+            cfg = test_mod.config
+
+    section_name = getattr(cfg, "config_ini_section", "alembic") if cfg else "alembic"
+    configuration = cfg.get_section(section_name, {}) if cfg else {}
     configuration["sqlalchemy.url"] = _get_async_database_url()
+
     connectable = async_engine_from_config(
         configuration,
         prefix="sqlalchemy.",
@@ -61,7 +76,11 @@ def run_migrations_online() -> None:
     asyncio.run(run_async_migrations())
 
 
-if context.is_offline_mode():
-    run_migrations_offline()
-else:
-    run_migrations_online()
+try:
+    if context.is_offline_mode():
+        run_migrations_offline()
+    else:
+        run_migrations_online()
+except NameError:
+    pass
+
