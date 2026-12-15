@@ -1,0 +1,47 @@
+name: IndexNow Lifecycle
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_attempts:
+        description: "Max retry attempts passed to retry_indexnow_failures.py"
+        required: false
+        default: "5"
+
+concurrency:
+  group: indexnow-lifecycle-prod
+  cancel-in-progress: false
+
+jobs:
+  run-lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install "psycopg[binary]"
+
+      - name: Submit new recipes, retry failures, and check health
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          INDEXNOW_KEY_LOCATION: ${{ secrets.INDEXNOW_KEY_LOCATION }}
+          INDEXNOW_ALERT_WEBHOOK_URL: ${{ secrets.INDEXNOW_ALERT_WEBHOOK_URL }}
+          INDEXNOW_ALERT_WEBHOOK_TIMEOUT: ${{ secrets.INDEXNOW_ALERT_WEBHOOK_TIMEOUT }}
+        run: |
+          set -euo pipefail
+          MAX_ATTEMPTS="${{ github.event.inputs.max_attempts || '5' }}"
+          PYTHONPATH=. python scripts/submit_integration_indexnow.py --batch-size 500
+          PYTHONPATH=. python scripts/retry_indexnow_failures.py --max-attempts "${MAX_ATTEMPTS}"
+          PYTHONPATH=. python scripts/check_indexnow_health.py
