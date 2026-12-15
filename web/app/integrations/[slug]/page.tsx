@@ -62,7 +62,7 @@ function parseIntegrationPair(slug: string): { sourceSlug: string; targetSlug: s
   return { sourceSlug, targetSlug };
 }
 
-export const getIntegrationRecipe = cache(
+const getIntegrationRecipe = cache(
   async (slug: string): Promise<IntegrationRecipeRecord | null> => {
     const pair = parseIntegrationPair(slug);
     if (!pair) return null;
@@ -94,7 +94,7 @@ export const getIntegrationRecipe = cache(
   }
 );
 
-export const getRelatedIntegrations = cache(
+const getRelatedIntegrations = cache(
   async (sourceSlug: string, targetSlug: string): Promise<RelatedIntegrationRecord[]> => {
     const pool = getPgPool();
     const { rows } = await pool.query<RelatedIntegrationRecord>(
