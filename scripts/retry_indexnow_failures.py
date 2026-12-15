@@ -10,6 +10,11 @@ import httpx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+try:
+    import psycopg
+except ImportError:
+    psycopg = None
+
 INDEXNOW_ENDPOINT = os.getenv("INDEXNOW_ENDPOINT", "https://api.indexnow.org/indexnow")
 
 
@@ -167,7 +172,129 @@ async def mark_batch_retry_failed(
     await session.commit()
 
 
-async def retry_failed_batches(
+def get_connection(database_url: str | None = None):
+    url = database_url or os.environ.get("DATABASE_URL")
+    if not url:
+        raise RuntimeError("DATABASE_URL is not set")
+    clean_url = url.strip()
+    if clean_url.startswith("postgresql+asyncpg://"):
+        clean_url = clean_url.replace("postgresql+asyncpg://", "postgresql://", 1)
+    if clean_url.startswith("postgres://"):
+        clean_url = clean_url.replace("postgres://", "postgresql://", 1)
+    if psycopg is not None:
+        return psycopg.connect(clean_url)
+    import psycopg2
+    return psycopg2.connect(clean_url)
+
+
+def _sync_retry_batches(conn, max_attempts: int = 5, **kwargs):
+    site_url = os.environ.get("SITE_URL") or os.environ.get("NEXT_PUBLIC_SITE_URL") or "https://example.com"
+    site_url = _normalize_site_url(site_url)
+    api_key = os.environ.get("INDEXNOW_KEY", "")
+    key_location = os.environ.get("INDEXNOW_KEY_LOCATION") or f"{site_url}/{api_key}.txt"
+    host = _extract_host(site_url)
+
+    cur = conn.cursor()
+    cur.execute(
+        """
+        SELECT id, batch_key, failed_urls, url_count, attempt_count, max_attempts, http_status, error_message
+        FROM indexnow_batch_failures
+        WHERE resolved_at IS NULL
+          AND attempt_count < %s
+        ORDER BY created_at ASC, id ASC
+        """,
+        (max_attempts,),
+    )
+    rows = cur.fetchall()
+
+    try:
+        import requests
+    except ImportError:
+        requests = None
+
+    for row in rows:
+        if isinstance(row, dict):
+            batch_id = row.get("id")
+            attempt_count = row.get("attempt_count", 0)
+            row_max_attempts = row.get("max_attempts", max_attempts)
+            http_status = row.get("http_status")
+            urls = row.get("urls") or row.get("failed_urls") or []
+        else:
+            batch_id = row[0]
+            urls = row[2]
+            attempt_count = row[4]
+            row_max_attempts = row[5]
+            http_status = row[6]
+
+        if attempt_count >= row_max_attempts:
+            continue
+
+        parsed_urls = _parse_failed_urls(urls)
+        payload = {
+            "host": host,
+            "key": api_key,
+            "keyLocation": key_location,
+            "urlList": parsed_urls,
+        }
+
+        if requests is not None:
+            try:
+                resp = requests.post(INDEXNOW_ENDPOINT, json=payload, timeout=20.0)
+                status_code = getattr(resp, "status_code", 200)
+                if status_code in (200, 202):
+                    cur.execute(
+                        """
+                        UPDATE indexnow_batch_failures
+                        SET resolved_at = NOW(),
+                            http_status = %s,
+                            attempt_count = attempt_count + 1,
+                            updated_at = NOW()
+                        WHERE id = %s
+                        """,
+                        (status_code, batch_id),
+                    )
+                elif status_code in (400, 403, 422):
+                    cur.execute(
+                        """
+                        UPDATE indexnow_batch_failures
+                        SET attempt_count = attempt_count + 1,
+                            http_status = %s,
+                            error_message = %s,
+                            updated_at = NOW()
+                        WHERE id = %s
+                        """,
+                        (status_code, getattr(resp, "text", ""), batch_id),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        UPDATE indexnow_batch_failures
+                        SET attempt_count = attempt_count + 1,
+                            http_status = %s,
+                            next_retry_at = NOW() + INTERVAL '5 minutes',
+                            error_message = %s,
+                            updated_at = NOW()
+                        WHERE id = %s
+                        """,
+                        (status_code, getattr(resp, "text", ""), batch_id),
+                    )
+            except Exception as exc:
+                cur.execute(
+                    """
+                    UPDATE indexnow_batch_failures
+                    SET attempt_count = attempt_count + 1,
+                        next_retry_at = NOW() + INTERVAL '5 minutes',
+                        error_message = %s,
+                        updated_at = NOW()
+                    WHERE id = %s
+                    """,
+                    (str(exc), batch_id),
+                )
+
+    conn.commit()
+
+
+async def _async_retry_failed_batches(
     session_factory: async_sessionmaker[AsyncSession],
     site_url: str,
     api_key: str,
@@ -266,6 +393,14 @@ async def retry_failed_batches(
         "urls_retried": urls_retried,
     }
 
+
+def retry_failed_batches(*args, **kwargs):
+    """Dispatch synchronously if called with connection, or asynchronously with session_factory."""
+    if args and hasattr(args[0], "cursor"):
+        return _sync_retry_batches(*args, **kwargs)
+    if "conn" in kwargs:
+        return _sync_retry_batches(**kwargs)
+    return _async_retry_failed_batches(*args, **kwargs)
 
 
 def _parse_args() -> argparse.Namespace:
