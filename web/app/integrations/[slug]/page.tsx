@@ -386,6 +386,32 @@ export default async function IntegrationPage({
           </div>
         </section>
       )}
+
+      <section className="space-y-3 border-t pt-8">
+        <h2 className="text-lg font-bold tracking-tight">Regional Compliance &amp; Currency Architectures</h2>
+        <p className="text-xs text-neutral-600">
+          Deploy this {recipe.source_name} → {recipe.target_name} recipe with domestic edge routing, local currency math, and data sovereignty compliance:
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {[
+            { slug: "germany", flag: "🇩🇪", name: "Germany (GDPR / SEPA)" },
+            { slug: "brazil", flag: "🇧🇷", name: "Brazil (PIX / LGPD)" },
+            { slug: "united-kingdom", flag: "🇬🇧", name: "United Kingdom (Bacs / VAT)" },
+            { slug: "japan", flag: "🇯🇵", name: "Japan (JPY Zero-Decimal)" },
+            { slug: "united-states", flag: "🇺🇸", name: "United States (ACH / SOC2)" },
+            { slug: "india", flag: "🇮🇳", name: "India (UPI / RBI)" },
+          ].map((reg) => (
+            <Link
+              key={reg.slug}
+              href={`/integrations/${recipe.source_slug}-to-${recipe.target_slug}/${reg.slug}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium hover:border-indigo-400 hover:bg-neutral-50 transition-all"
+            >
+              <span>{reg.flag}</span>
+              <span>{reg.name}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

@@ -144,5 +144,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  return [...staticEntries, ...recipeEntries];
+  const regions = ["germany", "brazil", "united-kingdom", "japan", "united-states", "india"];
+  const localizedEntries: MetadataRoute.Sitemap = [];
+
+  for (const row of rows) {
+    const parsedDate = new Date(row.updated_at);
+    const lastModified = Number.isNaN(parsedDate.getTime()) ? now : parsedDate;
+    const pair = `${row.source_slug}-to-${row.target_slug}`;
+
+    for (const region of regions) {
+      localizedEntries.push({
+        url: `${baseUrl}/integrations/${pair}/${region}`,
+        lastModified,
+        changeFrequency: "weekly",
+        priority: 0.75,
+      });
+    }
+  }
+
+  return [...staticEntries, ...recipeEntries, ...localizedEntries];
 }

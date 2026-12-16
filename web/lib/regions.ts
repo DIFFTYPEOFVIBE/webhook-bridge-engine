@@ -253,3 +253,26 @@ def transform_ach_webhook(payload: dict) -> dict:
     }`,
   },
 };
+
+export function getLocalizedRecipeGuidance(
+  recipe: { source_slug: string; target_slug: string; source_name: string; target_name: string },
+  region: RegionInfo
+) {
+  const isBilling = ["stripe", "shopify", "paddle", "chargebee"].includes(recipe.source_slug);
+  const isCrm = ["hubspot", "pipedrive", "salesforce", "zoho"].includes(recipe.source_slug);
+
+  let localizedChallenge = region.keyTechnicalChallenge;
+  const localizedCode = region.sampleTransformationCode;
+
+  if (isBilling) {
+    localizedChallenge = `When routing ${recipe.source_name} to ${recipe.target_name} in ${region.name}, payloads must account for ${region.currency} currency math and ${region.localRails[0]}. Dropped status events break downstream fulfillment.`;
+  } else if (isCrm) {
+    localizedChallenge = `Syncing ${recipe.source_name} contact and pipeline records to ${recipe.target_name} within ${region.name} requires strict compliance with ${region.complianceTitle}. PII must be routed through domestic ${region.regionHub} edge nodes.`;
+  }
+
+  return {
+    localizedChallenge,
+    localizedCode,
+  };
+}
+
