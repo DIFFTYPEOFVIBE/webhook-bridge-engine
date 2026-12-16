@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Pool } from "pg";
+import { REGIONS_CATALOG } from "@/lib/regions";
 
 export const revalidate = 3600; // ISR cache for 1 hour
 export const dynamicParams = true; // Fallback ISR for un-prerendered pairs
@@ -393,35 +394,14 @@ export default async function IntegrationPage({
           Deploy this {recipe.source_name} → {recipe.target_name} recipe with domestic edge routing, local currency math, and data sovereignty compliance:
         </p>
         <div className="flex flex-wrap gap-2">
-          {[
-            { slug: "germany", flag: "🇩🇪", name: "Germany (GDPR / SEPA)" },
-            { slug: "brazil", flag: "🇧🇷", name: "Brazil (PIX / LGPD)" },
-            { slug: "united-kingdom", flag: "🇬🇧", name: "United Kingdom (Bacs / VAT)" },
-            { slug: "japan", flag: "🇯🇵", name: "Japan (JPY Zero-Decimal)" },
-            { slug: "united-states", flag: "🇺🇸", name: "United States (ACH / SOC2)" },
-            { slug: "india", flag: "🇮🇳", name: "India (UPI / RBI)" },
-            { slug: "canada", flag: "🇨🇦", name: "Canada (PAD / PIPEDA)" },
-            { slug: "australia", flag: "🇦🇺", name: "Australia (PayID / GST)" },
-            { slug: "france", flag: "🇫🇷", name: "France (CB / CNIL)" },
-            { slug: "netherlands", flag: "🇳🇱", name: "Netherlands (iDEAL / EU)" },
-            { slug: "singapore", flag: "🇸🇬", name: "Singapore (PayNow / PDPA)" },
-            { slug: "south-korea", flag: "🇰🇷", name: "South Korea (Kakao / PIPA)" },
-            { slug: "spain", flag: "🇪🇸", name: "Spain (Bizum / AEPD)" },
-            { slug: "italy", flag: "🇮🇹", name: "Italy (SDI / Satispay)" },
-            { slug: "mexico", flag: "🇲🇽", name: "Mexico (SPEI / OXXO)" },
-            { slug: "switzerland", flag: "🇨🇭", name: "Switzerland (TWINT / FADP)" },
-            { slug: "sweden", flag: "🇸🇪", name: "Sweden (Swish / IMY)" },
-            { slug: "poland", flag: "🇵🇱", name: "Poland (BLIK / KSeF)" },
-            { slug: "ireland", flag: "🇮🇪", name: "Ireland (Revolut / DPC)" },
-            { slug: "new-zealand", flag: "🇳🇿", name: "New Zealand (A2A / 15% GST)" },
-          ].map((reg) => (
+          {Object.values(REGIONS_CATALOG).map((reg) => (
             <Link
               key={reg.slug}
               href={`/integrations/${recipe.source_slug}-to-${recipe.target_slug}/${reg.slug}`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium hover:border-indigo-400 hover:bg-neutral-50 transition-all"
             >
               <span>{reg.flag}</span>
-              <span>{reg.name}</span>
+              <span>{reg.name} ({reg.currency})</span>
             </Link>
           ))}
         </div>

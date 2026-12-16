@@ -773,6 +773,473 @@ def transform_korean_payment(payload: dict) -> dict:
         "paid": obj.get("status") == "paid",
     }`,
   },
+  belgium: {
+    slug: "belgium",
+    name: "Belgium",
+    countryCode: "BE",
+    flag: "🇧🇪",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Brussels (eu-west-1 proxy)",
+    edgeLatencyMs: 3.4,
+    complianceTitle: "APD / GBA Data Protection & Bancontact Standard",
+    complianceSummary:
+      "Automated Bancontact 3D-Secure debit settlement, Payconiq mobile QR processing, and Belgian APD data sovereignty compliance.",
+    localRails: ["Bancontact (dominant Belgian debit scheme)", "Payconiq mobile QR payments", "SEPA Direct Debit & Credit"],
+    keyTechnicalChallenge: "Bancontact represents over 80% of all Belgian debit transactions. Inbound webhooks must confirm instant 3DS authentication without timing out.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Bancontact Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (EUR Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_bancontact_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "EUR",
+        "amount_eur": charge.get("amount", 0) / 100.0,
+        "is_bancontact": charge.get("payment_method_details", {}).get("type") == "bancontact",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  austria: {
+    slug: "austria",
+    name: "Austria",
+    countryCode: "AT",
+    flag: "🇦🇹",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Vienna (eu-central-1 proxy)",
+    edgeLatencyMs: 3.8,
+    complianceTitle: "DSB (Datenschutzbehörde) & EPS Standard",
+    complianceSummary:
+      "Vienna edge proxy with native EPS (Electronic Payment Standard) bank transfer verification and Austrian reverse-charge VAT math.",
+    localRails: ["EPS (Electronic Payment Standard)", "SEPA Direct Debit & Instant", "Klarna Pay Now"],
+    keyTechnicalChallenge: "EPS online bank transfers require real-time redirect callback confirmation. Webhooks must verify EPS transaction tickets before granting access.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (EPS Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_eps_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "EUR",
+        "amount_eur": charge.get("amount", 0) / 100.0,
+        "is_eps": charge.get("payment_method_details", {}).get("type") == "eps",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  portugal: {
+    slug: "portugal",
+    name: "Portugal",
+    countryCode: "PT",
+    flag: "🇵🇹",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Lisbon (eu-south-2 proxy)",
+    edgeLatencyMs: 4.1,
+    complianceTitle: "CNPD & SAF-T (PT) Invoicing Directive",
+    complianceSummary:
+      "Automated MB WAY instant phone-number payment callbacks, Multibanco ATM/homebanking reference generation, and Portuguese SAF-T tax extraction.",
+    localRails: ["MB WAY instant phone payments", "Multibanco reference billing", "SEPA Credit Transfers"],
+    keyTechnicalChallenge: "Multibanco references have a 3-to-7 day payment window at domestic ATMs. Webhook listeners must handle long-lived pending states gracefully.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (MB WAY Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (SAF-T)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_multibanco_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "EUR",
+        "amount_eur": charge.get("amount", 0) / 100.0,
+        "is_mbway": charge.get("payment_method_details", {}).get("type") == "mb_way",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  norway: {
+    slug: "norway",
+    name: "Norway",
+    countryCode: "NO",
+    flag: "🇳🇴",
+    currency: "NOK",
+    currencySymbol: "kr",
+    regionHub: "Oslo (eu-north-1 proxy)",
+    edgeLatencyMs: 3.6,
+    complianceTitle: "Datatilsynet & Norwegian Accounting Standards",
+    complianceSummary:
+      "Non-EU EEA data protection routing with automated Vipps MobilePay phone authorization hooks and 25% Norwegian MVA tax calculations.",
+    localRails: ["Vipps MobilePay (dominant Norwegian mobile app)", "BankAxept domestic debit cards", "AvtaleGiro direct debit"],
+    keyTechnicalChallenge: "Vipps MobilePay accounts for over 85% of Norwegian mobile checkouts. Inbound webhooks must support sub-second token settlement to prevent checkout drops.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Vipps Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (25% MVA)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets (NOK Ledger)" },
+      { slug: "clerk-to-supabase", name: "Clerk to Supabase" },
+    ],
+    sampleTransformationCode: `def transform_norway_order(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    total_ore = obj.get("total", 0)
+    net_ore = round(total_ore / 1.25)
+    return {
+        "order_id": obj.get("id"),
+        "currency": "NOK",
+        "total_nok": total_ore / 100.0,
+        "mva_25_nok": (total_ore - net_ore) / 100.0,
+        "is_vipps": obj.get("payment_method_details", {}).get("type") == "vipps",
+        "paid": obj.get("status") == "succeeded",
+    }`,
+  },
+  denmark: {
+    slug: "denmark",
+    name: "Denmark",
+    countryCode: "DK",
+    flag: "🇩🇰",
+    currency: "DKK",
+    currencySymbol: "kr",
+    regionHub: "Copenhagen (eu-north-1 proxy)",
+    edgeLatencyMs: 3.7,
+    complianceTitle: "Datatilsynet Denmark & Danish Bookkeeping Act",
+    complianceSummary:
+      "Nordic ingress proxy with automated MobilePay wallet notifications, Dankort co-badged card routing, and 25% Danish Moms tax splitting.",
+    localRails: ["MobilePay online checkout", "Dankort domestic debit cards", "Betalingsservice direct debit"],
+    keyTechnicalChallenge: "Dankort is co-branded with Visa across Danish banks. Webhooks must identify domestic Dankort transactions for reduced interchange fees.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (MobilePay Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (DKK Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "paddle-to-slack", name: "Paddle to Slack" },
+    ],
+    sampleTransformationCode: `def transform_denmark_order(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    total_ore = obj.get("total", 0)
+    net_ore = round(total_ore / 1.25)
+    return {
+        "order_id": obj.get("id"),
+        "currency": "DKK",
+        "total_dkk": total_ore / 100.0,
+        "moms_25_dkk": (total_ore - net_ore) / 100.0,
+        "is_mobilepay": obj.get("payment_method_details", {}).get("type") == "mobilepay",
+        "paid": obj.get("status") == "succeeded",
+    }`,
+  },
+  finland: {
+    slug: "finland",
+    name: "Finland",
+    countryCode: "FI",
+    flag: "🇫🇮",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Helsinki (eu-north-1)",
+    edgeLatencyMs: 3.9,
+    complianceTitle: "Tietosuojavaltuutettu & Finnish Bank Standard",
+    complianceSummary:
+      "Nordic euro gateway with automated Verkkopankki bank transfer verification across Nordea, OP, and Danske Bank, plus 25.5% Finnish ALV tax calculations.",
+    localRails: ["Verkkopankki Finnish bank direct transfers", "MobilePay online payments", "SEPA Credit Transfers"],
+    keyTechnicalChallenge: "Finns predominantly pay using online bank direct transfers (Verkkopankki). Webhooks must handle bank-specific transaction authentication tokens.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Verkkopankki)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_finland_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "EUR",
+        "amount_eur": charge.get("amount", 0) / 100.0,
+        "is_bank": charge.get("payment_method_details", {}).get("type") == "customer_balance",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  chile: {
+    slug: "chile",
+    name: "Chile",
+    countryCode: "CL",
+    flag: "🇨🇱",
+    currency: "CLP",
+    currencySymbol: "$",
+    regionHub: "Santiago (sa-east-1 proxy)",
+    edgeLatencyMs: 8.9,
+    complianceTitle: "Law 19.628 & CLP Zero-Decimal Normalizer",
+    complianceSummary:
+      "Latin American Pacific gateway with zero-decimal Chilean Peso (CLP) mathematical normalization and Transbank Webpay Plus debit/credit clearance hooks.",
+    localRails: ["Webpay Plus (Transbank national clearing)", "Khipu bank transfer webhooks", "Redcompra domestic debit"],
+    keyTechnicalChallenge: "Chilean Peso (CLP) is a zero-decimal currency (e.g. 50,000 CLP). Webhook processors dividing amounts by 100 corrupt Chilean accounting balances by 100x.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (CLP Fixed)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets (CLP Accounting)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_chile_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "CLP",
+        "amount_clp": charge.get("amount", 0), # No division for CLP
+        "is_webpay": charge.get("payment_method_details", {}).get("type") == "webpay",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  colombia: {
+    slug: "colombia",
+    name: "Colombia",
+    countryCode: "CO",
+    flag: "🇨🇴",
+    currency: "COP",
+    currencySymbol: "$",
+    regionHub: "Bogotá (sa-east-1 proxy)",
+    edgeLatencyMs: 9.1,
+    complianceTitle: "SIC Habeas Data Law 1581 & PSE Gateway",
+    complianceSummary:
+      "Automated PSE (Pagos Seguros en Línea) real-time bank debits, Nequi and Daviplata mobile wallet hooks, and Colombian tax withholding calculations.",
+    localRails: ["PSE (Pagos Seguros en Línea - #1 in Colombia)", "Nequi & Daviplata mobile wallets", "Efecty cash voucher network"],
+    keyTechnicalChallenge: "PSE requires customer redirection to bank authorization portals. Webhook listeners must handle bank confirmation callbacks without premature checkout abandonment.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (PSE Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (COP Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_colombia_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "COP",
+        "amount_cop": charge.get("amount", 0) / 100.0,
+        "is_pse": charge.get("payment_method_details", {}).get("type") == "pse",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  argentina: {
+    slug: "argentina",
+    name: "Argentina",
+    countryCode: "AR",
+    flag: "🇦🇷",
+    currency: "ARS",
+    currencySymbol: "$",
+    regionHub: "Buenos Aires (sa-east-1 proxy)",
+    edgeLatencyMs: 9.8,
+    complianceTitle: "AAIP Data Privacy & AFIP RG 4290 Invoicing",
+    complianceSummary:
+      "Automated Mercado Pago instant payment webhook listeners, Transferencias 3.0 interoperable QR resolution, and AFIP fiscal invoice data mapping.",
+    localRails: ["Mercado Pago checkout hooks", "Transferencias 3.0 interoperable QR", "Pago Fácil & RapiPago cash vouchers"],
+    keyTechnicalChallenge: "Rapid currency rate fluctuations in ARS require real-time webhook timestamp recording to ensure ledger entries reconcile against official BCRA foreign exchange rates.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Mercado Pago)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (ARS Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_argentina_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "ARS",
+        "amount_ars": charge.get("amount", 0) / 100.0,
+        "is_mp": "mercadopago" in charge.get("payment_method", ""),
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  peru: {
+    slug: "peru",
+    name: "Peru",
+    countryCode: "PE",
+    flag: "🇵🇪",
+    currency: "PEN",
+    currencySymbol: "S/.",
+    regionHub: "Lima (sa-east-1 proxy)",
+    edgeLatencyMs: 9.3,
+    complianceTitle: "LPDP (Ley de Protección de Datos) & SUNAT",
+    complianceSummary:
+      "Andean edge ingress with automated Yape and Plin peer-to-merchant mobile payment processing and PagoEfectivo cash voucher lifecycle hooks.",
+    localRails: ["Yape (dominant mobile payment app in Peru)", "Plin interoperable transfers", "PagoEfectivo cash vouchers & QR"],
+    keyTechnicalChallenge: "Yape and Plin process millions of daily micro-transactions via phone number or QR code. Inbound webhooks must support extreme concurrent bursts without message loss.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Yape Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (PEN Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_peru_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "PEN",
+        "amount_pen": charge.get("amount", 0) / 100.0,
+        "is_pagoefectivo": charge.get("payment_method_details", {}).get("type") == "pagoefectivo",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  "south-africa": {
+    slug: "south-africa",
+    name: "South Africa",
+    countryCode: "ZA",
+    flag: "🇿🇦",
+    currency: "ZAR",
+    currencySymbol: "R",
+    regionHub: "Cape Town (af-south-1)",
+    edgeLatencyMs: 4.5,
+    complianceTitle: "POPIA (Protection of Personal Information Act) & SARS",
+    complianceSummary:
+      "African continental ingress node with automated Ozow Instant EFT payment hooks, SnapScan mobile payments, and 15% South African VAT ledger extraction.",
+    localRails: ["Ozow Instant EFT (bank-to-bank)", "SnapScan & Zapper mobile QR codes", "Capitec Pay & domestic debit"],
+    keyTechnicalChallenge: "Instant EFT bank transfers require direct authorization via local South African banks. Webhooks must capture immediate confirmation callbacks to release digital goods.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (EFT Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (15% VAT)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_sa_order(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    total_cents = obj.get("total", 0)
+    net_cents = round(total_cents / 1.15)
+    return {
+        "order_id": obj.get("id"),
+        "currency": "ZAR",
+        "total_zar": total_cents / 100.0,
+        "vat_15_zar": (total_cents - net_cents) / 100.0,
+        "is_eft": obj.get("payment_method_details", {}).get("type") == "ozow",
+        "paid": obj.get("status") == "succeeded",
+    }`,
+  },
+  uae: {
+    slug: "uae",
+    name: "United Arab Emirates",
+    countryCode: "AE",
+    flag: "🇦🇪",
+    currency: "AED",
+    currencySymbol: "AED",
+    regionHub: "Dubai (me-central-1)",
+    edgeLatencyMs: 3.1,
+    complianceTitle: "UAE Federal Decree-Law No. 45/2021 (PDPL) & FTA",
+    complianceSummary:
+      "Middle Eastern sovereign edge node in Dubai with automated Jaywan domestic card scheme integration, Apple Pay/Careem Pay hooks, and 5% UAE VAT calculations.",
+    localRails: ["Jaywan domestic payment scheme", "Apple Pay & Careem Pay mobile wallets", "UAE Central Bank IPP real-time payments"],
+    keyTechnicalChallenge: "UAE Federal Decree-Law No. 45 requires strict onshore processing of personal data for regulated entities. Edge nodes in Dubai ensure sub-4ms response without cross-border hops.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (AED Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (5% VAT)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "paddle-to-slack", name: "Paddle to Slack" },
+    ],
+    sampleTransformationCode: `def transform_uae_invoice(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    total_fils = obj.get("total", 0)
+    net_fils = round(total_fils / 1.05)
+    return {
+        "invoice_id": obj.get("id"),
+        "currency": "AED",
+        "total_aed": total_fils / 100.0,
+        "vat_5_aed": (total_fils - net_fils) / 100.0,
+        "country": "AE",
+        "paid": obj.get("status") == "paid",
+    }`,
+  },
+  "saudi-arabia": {
+    slug: "saudi-arabia",
+    name: "Saudi Arabia",
+    countryCode: "SA",
+    flag: "🇸🇦",
+    currency: "SAR",
+    currencySymbol: "SAR",
+    regionHub: "Riyadh (me-central-1 proxy)",
+    edgeLatencyMs: 3.4,
+    complianceTitle: "SDAIA Data Privacy & ZATCA Fatoora Phase 2",
+    complianceSummary:
+      "Riyadh edge gateway with mandatory Mada domestic card network verification, STC Pay digital wallet callbacks, and ZATCA Phase 2 cryptographic e-invoicing.",
+    localRails: ["Mada (national debit card network)", "STC Pay & Urpay digital wallets", "Sadad government & utility billing"],
+    keyTechnicalChallenge: "Saudi ZATCA Phase 2 requires cryptographic invoice hashing (SHA-256) and QR code generation for every B2B and B2C transaction. Inbound webhooks must parse ZATCA clearing responses.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Mada Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (15% VAT)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_saudi_order(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    total_halalas = obj.get("total", 0)
+    net_halalas = round(total_halalas / 1.15)
+    return {
+        "order_id": obj.get("id"),
+        "currency": "SAR",
+        "total_sar": total_halalas / 100.0,
+        "vat_15_sar": (total_halalas - net_halalas) / 100.0,
+        "is_mada": obj.get("payment_method_details", {}).get("card", {}).get("brand") == "mada",
+        "paid": obj.get("status") == "paid",
+    }`,
+  },
+  indonesia: {
+    slug: "indonesia",
+    name: "Indonesia",
+    countryCode: "ID",
+    flag: "🇮🇩",
+    currency: "IDR",
+    currencySymbol: "Rp",
+    regionHub: "Jakarta (ap-southeast-3)",
+    edgeLatencyMs: 3.8,
+    complianceTitle: "PDP Law (Personal Data Protection) & Bank Indonesia",
+    complianceSummary:
+      "Zero-decimal Indonesian Rupiah (IDR) mathematical normalization, QRIS unified QR code payment ingestion, and GoPay/OVO mobile wallet webhooks.",
+    localRails: ["QRIS (Quick Response Code Indonesia Standard)", "GoPay, OVO, DANA mobile wallets", "Virtual Account (BCA, Mandiri, BRI)"],
+    keyTechnicalChallenge: "Indonesian Rupiah (IDR) is a zero-decimal currency (e.g. Rp 150,000). Dividing amounts by 100 corrupts Indonesian accounting records by 100x.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (QRIS Alerts)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets (IDR Ledger)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_indonesia_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "IDR",
+        "amount_idr": charge.get("amount", 0), # No division for IDR
+        "is_qris": charge.get("payment_method_details", {}).get("type") == "qris",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  malaysia: {
+    slug: "malaysia",
+    name: "Malaysia",
+    countryCode: "MY",
+    flag: "🇲🇾",
+    currency: "MYR",
+    currencySymbol: "RM",
+    regionHub: "Kuala Lumpur (ap-southeast-1 proxy)",
+    edgeLatencyMs: 4.2,
+    complianceTitle: "PDPA 2010 & LHDN Mandatory e-Invoicing",
+    complianceSummary:
+      "Southeast Asian edge node with automated DuitNow QR and AutoDebit bank callbacks, FPX internet banking, and Malaysian LHDN e-invoicing data extraction.",
+    localRails: ["DuitNow QR & DuitNow AutoDebit", "FPX (Financial Process Exchange bank direct)", "Touch 'n Go eWallet"],
+    keyTechnicalChallenge: "FPX real-time bank debits require redirect callback reconciliation. Webhooks must match seller order tokens against Bank Negara Malaysia FPX confirmation messages.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (DuitNow Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (MYR Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_malaysia_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    details = charge.get("payment_method_details", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "MYR",
+        "amount_myr": charge.get("amount", 0) / 100.0,
+        "is_fpx": details.get("type") == "fpx",
+        "fpx_bank": details.get("fpx", {}).get("bank"),
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
 };
 
 export function getLocalizedRecipeGuidance(
