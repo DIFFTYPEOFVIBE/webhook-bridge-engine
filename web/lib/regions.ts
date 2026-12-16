@@ -481,6 +481,298 @@ def transform_korean_payment(payload: dict) -> dict:
         "paid": charge.get("status") == "succeeded",
     }`,
   },
+  spain: {
+    slug: "spain",
+    name: "Spain",
+    countryCode: "ES",
+    flag: "🇪🇸",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Madrid (eu-south-2)",
+    edgeLatencyMs: 3.7,
+    complianceTitle: "AEPD & Ley Crea y Crece B2B E-Invoicing",
+    complianceSummary:
+      "Automated Bizum instant mobile payment state synchronization, mandatory Spanish B2B electronic invoice metadata extraction, and SEPA Credit routing.",
+    localRails: [
+      "Bizum P2B instant payments (bizum.payment_ok)",
+      "Redsys & Santander virtual POS gateways",
+      "SEPA Direct Debit & Credit Transfers",
+    ],
+    keyTechnicalChallenge:
+      "Bizum dominates Spanish mobile checkouts with sub-3-second customer confirmation timeouts. Webhook handlers must confirm status events asynchronously without blocking checkout flows.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Bizum Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (EUR Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL (AEPD Safe)" },
+    ],
+    sampleTransformationCode: `def transform_bizum_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    details = charge.get("payment_method_details", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "EUR",
+        "amount_eur": charge.get("amount", 0) / 100.0,
+        "is_bizum": details.get("type") == "bizum",
+        "status": charge.get("status"),
+    }`,
+  },
+  italy: {
+    slug: "italy",
+    name: "Italy",
+    countryCode: "IT",
+    flag: "🇮🇹",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Milan (eu-south-1)",
+    edgeLatencyMs: 3.9,
+    complianceTitle: "Garante Privacy & FatturaPA SDI Invoicing",
+    complianceSummary:
+      "Compliant Italian edge routing with mandatory Agenzia delle Entrate SDI transmission metadata parsing (Codice Destinatario, PEC) and Satispay status webhooks.",
+    localRails: [
+      "Satispay mobile wallet payments",
+      "Bancomat Pay domestic debit network",
+      "PostePay & SEPA Direct Debit",
+    ],
+    keyTechnicalChallenge:
+      "Italian B2B transactions mandate electronic invoice XML dispatch to the national SDI interchange. Inbound webhooks must extract Codice Destinatario or PEC email to trigger tax clearing.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (SDI Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (FatturaPA)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "chargebee-to-hubspot", name: "Chargebee to HubSpot" },
+    ],
+    sampleTransformationCode: `def transform_italian_invoice(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    meta = obj.get("metadata", {})
+    return {
+        "invoice_id": obj.get("id"),
+        "currency": "EUR",
+        "amount_eur": obj.get("total", 0) / 100.0,
+        "sdi_code": meta.get("sdi_code", "0000000"),
+        "pec_email": meta.get("pec_email"),
+        "ready_for_sdi": bool(meta.get("sdi_code") or meta.get("pec_email")),
+    }`,
+  },
+  mexico: {
+    slug: "mexico",
+    name: "Mexico",
+    countryCode: "MX",
+    flag: "🇲🇽",
+    currency: "MXN",
+    currencySymbol: "$",
+    regionHub: "Querétaro (mx-central-1)",
+    edgeLatencyMs: 6.1,
+    complianceTitle: "LFPDPPP & SAT CFDI 4.0 Standard",
+    complianceSummary:
+      "Automated 24/7 SPEI real-time bank transfer reconciliation, OXXO Pay convenience voucher delayed cash settlement, and SAT CFDI 4.0 electronic invoicing.",
+    localRails: [
+      "SPEI instant bank transfers (clabe.transfer_received)",
+      "OXXO Pay cash voucher settlement (oxxo.paid)",
+      "CoDi QR code & domestic debit cards",
+    ],
+    keyTechnicalChallenge:
+      "OXXO cash payment vouchers settle with delays of 24–48 hours upon retail deposit, while SPEI transfers settle in seconds. Inbound webhooks must support dual asynchronous lifecycle states.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (SPEI/OXXO Alerts)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets (MXN Ledger)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_mexico_webhook(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    details = charge.get("payment_method_details", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "MXN",
+        "amount_mxn": charge.get("amount", 0) / 100.0,
+        "is_spei": details.get("type") == "customer_balance",
+        "is_oxxo": details.get("type") == "oxxo",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  switzerland: {
+    slug: "switzerland",
+    name: "Switzerland",
+    countryCode: "CH",
+    flag: "🇨🇭",
+    currency: "CHF",
+    currencySymbol: "CHF",
+    regionHub: "Zurich (eu-central-2)",
+    edgeLatencyMs: 3.2,
+    complianceTitle: "FADP (Federal Act on Data Protection) & FINMA",
+    complianceSummary:
+      "Strict Swiss non-EU banking secrecy compliance with automated TWINT mobile payment tokenization and Swiss QR-Bill structured billing reference extraction.",
+    localRails: [
+      "TWINT mobile payments (twint.payment.authorized)",
+      "Swiss QR-Bill (QR-Rechnung structured reference)",
+      "PostFinance e-finance transfers",
+    ],
+    keyTechnicalChallenge:
+      "Switzerland enforces non-EU data boundary rules under the revised FADP. TWINT mobile payments power over 75% of domestic transactions and require low-latency cryptographic token validation.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (TWINT Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (CHF Ledger)" },
+      { slug: "paddle-to-slack", name: "Paddle to Slack" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL (FADP)" },
+    ],
+    sampleTransformationCode: `def transform_swiss_payment(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    details = obj.get("payment_method_details", {})
+    return {
+        "payment_id": obj.get("id"),
+        "currency": "CHF",
+        "amount_chf": obj.get("amount", 0) / 100.0,
+        "is_twint": details.get("type") == "twint",
+        "paid": obj.get("status") == "succeeded",
+    }`,
+  },
+  sweden: {
+    slug: "sweden",
+    name: "Sweden",
+    countryCode: "SE",
+    flag: "🇸🇪",
+    currency: "SEK",
+    currencySymbol: "kr",
+    regionHub: "Stockholm (eu-north-1)",
+    edgeLatencyMs: 3.5,
+    complianceTitle: "IMY Data Authority & Nordic Cloud Standard",
+    complianceSummary:
+      "Nordic data privacy standard with automated Swish peer-to-merchant instant payment webhook callbacks and Klarna BNPL status event tracking.",
+    localRails: [
+      "Swish instant mobile payments (swish.payment.successful)",
+      "Klarna installment & pay-later webhooks",
+      "Autogiro direct debit clearing",
+    ],
+    keyTechnicalChallenge:
+      "Sweden operates as a nearly cashless society where Swish powers instant mobile retail. Webhooks must process callbacks in real-time to avoid customer mobile terminal timeout.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Swish Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (SEK Accounting)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "clerk-to-supabase", name: "Clerk to Supabase (IMY Compliant)" },
+    ],
+    sampleTransformationCode: `def transform_swish_payment(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    details = obj.get("payment_method_details", {})
+    return {
+        "payment_id": obj.get("id"),
+        "currency": "SEK",
+        "amount_sek": obj.get("amount", 0) / 100.0,
+        "is_swish": details.get("type") == "swish",
+        "paid": obj.get("status") == "succeeded",
+    }`,
+  },
+  poland: {
+    slug: "poland",
+    name: "Poland",
+    countryCode: "PL",
+    flag: "🇵🇱",
+    currency: "PLN",
+    currencySymbol: "zł",
+    regionHub: "Warsaw (eu-central-1 proxy)",
+    edgeLatencyMs: 4.8,
+    complianceTitle: "UODO & KSeF National E-Invoicing",
+    complianceSummary:
+      "High-speed Polish edge routing with automated BLIK 6-digit code authorization lifecycle hooks, Przelewy24 (P24) integration, and KSeF e-invoicing data structures.",
+    localRails: [
+      "BLIK 6-digit one-time code authorization",
+      "Przelewy24 (P24 instant bank transfers)",
+      "PayU Poland & domestic clearing",
+    ],
+    keyTechnicalChallenge:
+      "BLIK webhooks require customer in-app mobile banking approval within 120 seconds. Inbound webhooks must support sub-50ms acknowledgement and idempotency locks.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (BLIK Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (PLN Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_blik_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    details = charge.get("payment_method_details", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "PLN",
+        "amount_pln": charge.get("amount", 0) / 100.0,
+        "is_blik": details.get("type") == "blik",
+        "status": charge.get("status"),
+    }`,
+  },
+  ireland: {
+    slug: "ireland",
+    name: "Ireland",
+    countryCode: "IE",
+    flag: "🇮🇪",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Dublin (eu-west-1)",
+    edgeLatencyMs: 2.9,
+    complianceTitle: "Irish DPC & European Tech HQ Nexus",
+    complianceSummary:
+      "Sub-3ms routing in Dublin with automated Revolut Pay checkout events, SEPA Instant transfers, and Irish DPC international data transfer adequacy compliance.",
+    localRails: [
+      "Revolut Pay (1-click merchant checkout)",
+      "SEPA Instant Credit Transfers",
+      "Domestic Irish Visa / Mastercard clearing",
+    ],
+    keyTechnicalChallenge:
+      "Dublin hosts the EMEA headquarters for major SaaS platforms. Inbound webhooks must support high-throughput bursts while maintaining compliant European audit retention.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Dublin Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+      { slug: "paddle-to-slack", name: "Paddle to Slack" },
+    ],
+    sampleTransformationCode: `def transform_ireland_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "EUR",
+        "amount_eur": charge.get("amount", 0) / 100.0,
+        "country": "IE",
+        "hub": "eu-west-1",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  "new-zealand": {
+    slug: "new-zealand",
+    name: "New Zealand",
+    countryCode: "NZ",
+    flag: "🇳🇿",
+    currency: "NZD",
+    currencySymbol: "NZ$",
+    regionHub: "Auckland (ap-southeast-4)",
+    edgeLatencyMs: 5.8,
+    complianceTitle: "Privacy Act 2020 & 15% GST Extraction",
+    complianceSummary:
+      "Auckland edge ingestion with automated New Zealand 15% GST tax splitting, Account2Account (A2A) payment hooks, and Online EFTPOS listeners.",
+    localRails: [
+      "Account2Account (A2A bank transfers)",
+      "Online EFTPOS (payment.settled)",
+      "POLi Payments internet banking",
+    ],
+    keyTechnicalChallenge:
+      "New Zealand enforces 15% GST on all remote services. Inbound invoice webhooks must split gross amounts into net and GST components before ledger insertion.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (NZD Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (15% GST)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_nz_order(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    total_cents = obj.get("total", 0)
+    net_cents = round(total_cents / 1.15)
+    return {
+        "order_id": obj.get("id"),
+        "currency": "NZD",
+        "total_nzd": total_cents / 100.0,
+        "net_nzd": net_cents / 100.0,
+        "gst_15_nzd": (total_cents - net_cents) / 100.0,
+        "paid": obj.get("status") == "paid",
+    }`,
+  },
 };
 
 export function getLocalizedRecipeGuidance(
