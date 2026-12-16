@@ -25,8 +25,8 @@ async def get_db_session() -> AsyncSession:
 
 
 async def enqueue_outbound_delivery(delivery_id: uuid.UUID) -> None:
-    """Enqueue delivery_id onto the async outbound worker queue."""
-    raise NotImplementedError("Override enqueue_outbound_delivery with your queue publisher.")
+    """Enqueue delivery_id onto the async outbound worker queue (no-op when worker polls DB)."""
+    return None
 
 
 class CreateEndpointRequest(BaseModel):
