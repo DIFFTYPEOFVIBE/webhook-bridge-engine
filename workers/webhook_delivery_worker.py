@@ -290,6 +290,18 @@ async def run_worker_loop(
 
 
 
+def _normalize_database_url(raw_url: str) -> str:
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgresql://") and "+asyncpg" not in url:
+        url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    if "+asyncpg" in url:
+        url = url.replace("sslmode=require", "ssl=require").replace("sslmode=prefer", "ssl=prefer")
+        url = url.replace("&channel_binding=require", "").replace("channel_binding=require&", "").replace("channel_binding=require", "")
+    return url
+
+
 if __name__ == "__main__":
     import os
     from sqlalchemy.ext.asyncio import create_async_engine
@@ -299,12 +311,7 @@ if __name__ == "__main__":
     if not db_url:
         raise RuntimeError("DATABASE_URL is required to run the delivery worker.")
 
-    if db_url.startswith("postgres://"):
-        db_url = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
-    elif db_url.startswith("postgresql://"):
-        db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
-
-    engine = create_async_engine(db_url, pool_pre_ping=True, pool_size=10, max_overflow=20)
+    engine = create_async_engine(_normalize_database_url(db_url), pool_pre_ping=True, pool_size=10, max_overflow=20)
     session_factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
     try:
         asyncio.run(run_worker_loop(session_factory))
