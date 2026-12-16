@@ -1,0 +1,39 @@
+name: 404 & Performance Sentinel
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Sundays @ 05:00 UTC
+    - cron: '0 5 * * 0'
+
+jobs:
+  sentinel:
+    name: Probe Core Endpoints & Guard Crawl Budget
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Sentinel Audit
+        env:
+          NEXT_PUBLIC_SITE_URL: https://webhookmatrix.com
+        run: |
+          python scripts/site_sentinel.py --save
+
+      - name: Commit Sentinel Report
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "Site Sentinel Bot"
+          if [ -d "reports/sentinel" ]; then
+            git add reports/sentinel/
+            git diff --staged --quiet || git commit -m "chore(sentinel): weekly site performance audit [skip ci]"
+            git push
+          fi

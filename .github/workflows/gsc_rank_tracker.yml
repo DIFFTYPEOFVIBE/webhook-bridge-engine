@@ -1,0 +1,37 @@
+name: GSC Rank Tracker
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mondays @ 06:00 UTC
+    - cron: '0 6 * * 1'
+
+jobs:
+  rank_tracker:
+    name: Audit Page 1 & Striking-Distance Keywords
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run GSC Rank Tracker
+        run: |
+          python scripts/gsc_rank_tracker.py --save
+
+      - name: Commit Ranking Scorecard
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GSC Rank Tracker Bot"
+          if [ -d "reports/gsc_rankings" ]; then
+            git add reports/gsc_rankings/
+            git diff --staged --quiet || git commit -m "chore(seo): weekly GSC rankings & striking-distance scorecard [skip ci]"
+            git push
+          fi

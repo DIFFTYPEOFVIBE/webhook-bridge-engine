@@ -1,0 +1,45 @@
+name: Executive Health Scorecard
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mondays @ 07:00 UTC
+    - cron: '0 7 * * 1'
+
+jobs:
+  scorecard:
+    name: Generate Executive Health Scorecard & Dispatch Telemetry
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install stripe psycopg2-binary python-dotenv
+
+      - name: Dispatch Scorecard
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.INDEXNOW_ALERT_WEBHOOK_URL }}
+        run: |
+          python scripts/executive_scorecard.py --save
+
+      - name: Commit Executive Scorecard
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "Executive Scorecard Bot"
+          if [ -d "reports/scorecards" ]; then
+            git add reports/scorecards/
+            git diff --staged --quiet || git commit -m "chore(scorecard): weekly executive health summary [skip ci]"
+            git push
+          fi

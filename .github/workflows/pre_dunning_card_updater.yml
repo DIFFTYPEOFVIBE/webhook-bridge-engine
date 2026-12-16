@@ -1,0 +1,43 @@
+name: Pre-Dunning Card Intercept
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily @ 12:00 UTC
+    - cron: '0 12 * * *'
+
+jobs:
+  pre_dunning:
+    name: Scan Expiring Cards & Mitigate Churn
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install stripe python-dotenv
+
+      - name: Run Pre-Dunning Scan
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        run: |
+          python scripts/pre_dunning_card_updater.py --save
+
+      - name: Commit Pre-Dunning Audit
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "Pre-Dunning Bot"
+          if [ -d "reports/dunning" ]; then
+            git add reports/dunning/
+            git diff --staged --quiet || git commit -m "chore(dunning): card expiry audit [skip ci]"
+            git push
+          fi

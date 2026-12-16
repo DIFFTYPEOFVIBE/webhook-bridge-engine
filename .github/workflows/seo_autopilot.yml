@@ -1,0 +1,37 @@
+name: SEO Autopilot Suite
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Daily @ 03:00 UTC
+    - cron: '0 3 * * *'
+
+jobs:
+  seo_autopilot:
+    name: 100-Point Technical SEO Audit & Cache Pre-Warming
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run SEO Autopilot
+        run: |
+          python scripts/seo_autopilot.py --save
+
+      - name: Commit SEO Audit
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "SEO Autopilot Bot"
+          if [ -d "reports/seo_autopilot" ]; then
+            git add reports/seo_autopilot/
+            git diff --staged --quiet || git commit -m "chore(seo): daily 100-point technical SEO audit [skip ci]"
+            git push
+          fi
