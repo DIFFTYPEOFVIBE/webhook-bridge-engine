@@ -1,0 +1,14 @@
+{
+  "devto": {
+    "stripe-signature-verification-failed": {
+      "url": "https://dev.to/onzie_b_bc9bd0a723d9950c2/how-to-fix-stripe-webhook-signature-verification-failed-in-fastapi-nextjs-58pm",
+      "published_at": "2026-12-16T16:40:41Z",
+      "id": 5284964
+    },
+    "shopify-hmac-sha256-invalid": {
+      "url": "https://dev.to/onzie_b_bc9bd0a723d9950c2/shopify-webhook-hmac-sha256-verification-in-python-nodejs-4393",
+      "published_at": "2026-12-16T16:40:48Z",
+      "id": 5284965
+    }
+  }
+}
