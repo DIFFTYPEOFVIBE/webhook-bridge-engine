@@ -1,0 +1,71 @@
+name: Content Syndication Engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Target platform'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - devto
+          - hashnode
+      publish:
+        description: 'Publish live (uncheck to create drafts)'
+        required: true
+        default: true
+        type: boolean
+      slug:
+        description: 'Specific article slug (leave blank for all)'
+        required: false
+        default: ''
+        type: string
+  schedule:
+    # Run every Tuesday at 14:00 UTC
+    - cron: '0 14 * * 2'
+
+jobs:
+  syndicate:
+    name: Syndicate Technical Articles
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Syndication Engine
+        env:
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          HASHNODE_ACCESS_TOKEN: ${{ secrets.HASHNODE_ACCESS_TOKEN }}
+          HASHNODE_PUBLICATION_ID: ${{ secrets.HASHNODE_PUBLICATION_ID }}
+        run: |
+          TARGET="${{ github.event.inputs.target || 'all' }}"
+          SLUG="${{ github.event.inputs.slug || '' }}"
+          PUBLISH="${{ github.event.inputs.publish != 'false' && '--publish' || '' }}"
+
+          CMD="python scripts/syndicate_articles.py --target $TARGET $PUBLISH"
+          if [ -n "$SLUG" ]; then
+            CMD="$CMD --slug $SLUG"
+          fi
+
+          echo "Executing: $CMD"
+          eval $CMD
+
+      - name: Commit state updates
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          if [ -d "data" ] && [ -f "data/syndicated_articles.json" ]; then
+            git add data/syndicated_articles.json
+            git diff --staged --quiet || git commit -m "chore(syndication): update syndicated articles state [skip ci]"
+            git push
+          fi
