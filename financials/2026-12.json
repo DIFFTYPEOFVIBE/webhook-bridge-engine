@@ -1,0 +1,52 @@
+{
+  "generated_at": "2026-12-16T17:23:47Z",
+  "currency": "USD",
+  "sub_counts": {
+    "pro": 0,
+    "enterprise": 1,
+    "free": 0
+  },
+  "active_sub_count": 0,
+  "pnl": {
+    "monthly": {
+      "gross_revenue": 0.0,
+      "arr": 0.0,
+      "cogs_payment_processing": 0.0,
+      "cogs_cloud_hosting": 14.0,
+      "total_cogs": 14.0,
+      "gross_profit": -14.0,
+      "gross_margin_pct": 0.0,
+      "opex_domains_and_dns": 1.0,
+      "total_opex": 1.0,
+      "net_operating_income": -15.0,
+      "net_income": -15.0
+    },
+    "lifetime": {
+      "gross_billed": 0.0,
+      "stripe_fees_paid": 0.0,
+      "refunds_issued": 0.0,
+      "net_collected": 0.0
+    }
+  },
+  "balance_sheet": {
+    "assets": {
+      "cash_available_stripe": 0.0,
+      "cash_pending_settlement": 0.0,
+      "accounts_receivable": 0.0,
+      "total_current_assets": 0.0,
+      "total_assets": 0.0
+    },
+    "liabilities": {
+      "deferred_unearned_revenue": 0.0,
+      "accrued_cloud_payables": 14.0,
+      "total_current_liabilities": 14.0,
+      "total_liabilities": 14.0
+    },
+    "equity": {
+      "retained_earnings_and_capital": -14.0,
+      "total_equity": -14.0
+    },
+    "total_liabilities_and_equity": 0.0,
+    "is_balanced": true
+  }
+}
