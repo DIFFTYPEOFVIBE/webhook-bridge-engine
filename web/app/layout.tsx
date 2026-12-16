@@ -64,6 +64,9 @@ export default function RootLayout({
               <Link href="/errors" className="hover:text-indigo-600 transition-colors">
                 Errors
               </Link>
+              <Link href="/tools/hmac-validator" className="hover:text-indigo-600 transition-colors">
+                HMAC Debugger
+              </Link>
               <Link href="/pricing" className="hover:text-indigo-600 transition-colors">
                 Pricing
               </Link>
@@ -99,6 +102,9 @@ export default function RootLayout({
               </Link>
               <Link href="/errors" className="hover:text-slate-900 transition-colors">
                 Errors
+              </Link>
+              <Link href="/tools/hmac-validator" className="hover:text-slate-900 transition-colors">
+                HMAC Debugger
               </Link>
               <Link href="/pricing" className="hover:text-slate-900 transition-colors">
                 Pricing
