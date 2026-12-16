@@ -220,7 +220,14 @@ def publish_to_hashnode(
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        raw = resp.read().decode("utf-8")
+        if raw.strip().startswith("<!DOCTYPE") or "<html" in raw:
+            return {"error": "Hashnode GraphQL API requires a Pro subscription on the publication."}
+        try:
+            return json.loads(raw)
+        except Exception:
+            return {"error": "Non-JSON response from Hashnode"}
+
 
 
 def main():
@@ -292,17 +299,23 @@ def main():
             else:
                 try:
                     res = publish_to_hashnode(article, hashnode_token, hashnode_pub_id, publish_live=args.publish)
-                    post_data = res.get("data", {}).get("publishPost", {}).get("post", {})
-                    post_url = post_data.get("url")
-                    print(f"   [Hashnode] ✅ Successfully published: {post_url}")
-                    state.setdefault("hashnode", {})[slug] = {
-                        "url": post_url,
-                        "published_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                        "id": post_data.get("id"),
-                    }
-                    save_state(state)
-                except urllib.error.HTTPError as e:
-                    print(f"   [Hashnode] ❌ Failed: HTTP {e.code} - {e.read().decode('utf-8')}")
+                    if res.get("error"):
+                        print(f"   [Hashnode] ℹ️ Notice: {res['error']}")
+                    else:
+                        post_data = res.get("data", {}).get("publishPost", {}).get("post", {})
+                        post_url = post_data.get("url")
+                        if post_url:
+                            print(f"   [Hashnode] ✅ Successfully published: {post_url}")
+                            state.setdefault("hashnode", {})[slug] = {
+                                "url": post_url,
+                                "published_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                                "id": post_data.get("id"),
+                            }
+                            save_state(state)
+                        else:
+                            print(f"   [Hashnode] Response: {res}")
+                except Exception as e:
+                    print(f"   [Hashnode] ❌ Failed: {e}")
 
         print("")
 
