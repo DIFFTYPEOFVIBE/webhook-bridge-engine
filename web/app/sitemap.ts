@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 import { Pool } from "pg";
+import { REGIONS_CATALOG } from "@/lib/regions";
+import { ERROR_GUIDES } from "@/lib/errors_data";
 
 export const revalidate = 3600;
 
@@ -33,8 +35,10 @@ function getBaseUrl(): string {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getBaseUrl();
   const now = new Date();
+  const allRegions = Object.keys(REGIONS_CATALOG);
+  const errorSlugs = Object.keys(ERROR_GUIDES);
 
-  const staticEntries: MetadataRoute.Sitemap = [
+  const baseStaticEntries: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
       lastModified: now,
@@ -46,6 +50,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: "daily",
       priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/regions`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/pricing`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/errors`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/integrations/category/billing`,
@@ -71,262 +93,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    {
-      url: `${baseUrl}/regions`,
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/regions/germany`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/brazil`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/united-kingdom`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/japan`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/united-states`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/india`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/canada`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/australia`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/france`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/netherlands`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/singapore`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/south-korea`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/spain`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/italy`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/mexico`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/switzerland`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/sweden`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/poland`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/ireland`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/new-zealand`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/belgium`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/austria`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/portugal`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/norway`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/denmark`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/finland`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/chile`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/colombia`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/argentina`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/peru`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/south-africa`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/uae`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/saudi-arabia`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/indonesia`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/regions/malaysia`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/pricing`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/errors`,
-      lastModified: now,
-      changeFrequency: "daily",
-      priority: 0.85,
-    },
-    {
-      url: `${baseUrl}/errors/stripe-signature-verification-failed`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/errors/shopify-hmac-sha256-invalid`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/errors/http-429-too-many-requests-webhook`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/errors/http-504-gateway-timeout-webhook`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
   ];
 
+  const regionalHubEntries: MetadataRoute.Sitemap = allRegions.map((slug) => ({
+    url: `${baseUrl}/regions/${slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.85,
+  }));
+
+  const errorGuideEntries: MetadataRoute.Sitemap = errorSlugs.map((slug) => ({
+    url: `${baseUrl}/errors/${slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
   if (!process.env.DATABASE_URL) {
-    return staticEntries;
+    return [...baseStaticEntries, ...regionalHubEntries, ...errorGuideEntries];
   }
 
   const pool = getPgPool();
@@ -354,43 +138,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  const regions = [
-    "germany",
-    "brazil",
-    "united-kingdom",
-    "japan",
-    "united-states",
-    "india",
-    "canada",
-    "australia",
-    "france",
-    "netherlands",
-    "singapore",
-    "south-korea",
-    "spain",
-    "italy",
-    "mexico",
-    "switzerland",
-    "sweden",
-    "poland",
-    "ireland",
-    "new-zealand",
-    "belgium",
-    "austria",
-    "portugal",
-    "norway",
-    "denmark",
-    "finland",
-    "chile",
-    "colombia",
-    "argentina",
-    "peru",
-    "south-africa",
-    "uae",
-    "saudi-arabia",
-    "indonesia",
-    "malaysia",
-  ];
   const localizedEntries: MetadataRoute.Sitemap = [];
 
   for (const row of rows) {
@@ -398,7 +145,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const lastModified = Number.isNaN(parsedDate.getTime()) ? now : parsedDate;
     const pair = `${row.source_slug}-to-${row.target_slug}`;
 
-    for (const region of regions) {
+    for (const region of allRegions) {
       localizedEntries.push({
         url: `${baseUrl}/integrations/${pair}/${region}`,
         lastModified,
@@ -408,5 +155,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  return [...staticEntries, ...recipeEntries, ...localizedEntries];
+  return [
+    ...baseStaticEntries,
+    ...regionalHubEntries,
+    ...errorGuideEntries,
+    ...recipeEntries,
+    ...localizedEntries,
+  ];
 }

@@ -1240,6 +1240,470 @@ def transform_korean_payment(payload: dict) -> dict:
         "paid": charge.get("status") == "succeeded",
     }`,
   },
+  philippines: {
+    slug: "philippines",
+    name: "Philippines",
+    countryCode: "PH",
+    flag: "🇵🇭",
+    currency: "PHP",
+    currencySymbol: "₱",
+    regionHub: "Manila (ap-southeast-1 proxy)",
+    edgeLatencyMs: 4.6,
+    complianceTitle: "Data Privacy Act 2012 & NPC Framework",
+    complianceSummary:
+      "Automated GCash and Maya mobile super-app payment webhooks, InstaPay/PESONet bank settlement, and Philippine NPC privacy compliance.",
+    localRails: ["GCash mobile super-app", "Maya (PayMaya) wallet & QR", "InstaPay real-time bank transfers"],
+    keyTechnicalChallenge: "GCash powers over 80M users in the Philippines. Webhooks require immediate response to handle user wallet redirect timeouts and prevent drop-offs.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (GCash Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (PHP Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_ph_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "PHP",
+        "amount_php": charge.get("amount", 0) / 100.0,
+        "is_gcash": charge.get("payment_method_details", {}).get("type") == "gcash",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  thailand: {
+    slug: "thailand",
+    name: "Thailand",
+    countryCode: "TH",
+    flag: "🇹🇭",
+    currency: "THB",
+    currencySymbol: "฿",
+    regionHub: "Bangkok (ap-southeast-1 proxy)",
+    edgeLatencyMs: 4.4,
+    complianceTitle: "PDPA (Personal Data Protection Act) B.E. 2562",
+    complianceSummary:
+      "Bangkok edge routing with automated PromptPay QR dynamic status ingestion, TrueMoney wallet callbacks, and 7% Thai VAT extraction.",
+    localRails: ["PromptPay national instant QR", "TrueMoney Wallet", "Rabbit LINE Pay mobile checkouts"],
+    keyTechnicalChallenge: "PromptPay QR codes settle asynchronously via Bank of Thailand national switch. Inbound webhooks must support parallel bank payment confirmations.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (PromptPay Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (7% VAT)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "clerk-to-supabase", name: "Clerk to Supabase (PDPA)" },
+    ],
+    sampleTransformationCode: `def transform_thailand_order(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    total_satang = obj.get("total", 0)
+    net_satang = round(total_satang / 1.07)
+    return {
+        "order_id": obj.get("id"),
+        "currency": "THB",
+        "total_thb": total_satang / 100.0,
+        "vat_7_thb": (total_satang - net_satang) / 100.0,
+        "is_promptpay": obj.get("payment_method_details", {}).get("type") == "promptpay",
+        "paid": obj.get("status") == "succeeded",
+    }`,
+  },
+  vietnam: {
+    slug: "vietnam",
+    name: "Vietnam",
+    countryCode: "VN",
+    flag: "🇻🇳",
+    currency: "VND",
+    currencySymbol: "₫",
+    regionHub: "Ho Chi Minh City (ap-southeast-1 proxy)",
+    edgeLatencyMs: 4.8,
+    complianceTitle: "Decree 13/2023/ND-CP Personal Data Protection",
+    complianceSummary:
+      "Zero-decimal Vietnamese Dong (VND) mathematical normalization, MoMo and ZaloPay super-app webhooks, and VietQR payment matching.",
+    localRails: ["MoMo digital wallet", "ZaloPay instant mobile transfers", "VietQR & VNPay payment gateways"],
+    keyTechnicalChallenge: "Vietnamese Dong (VND) is a zero-decimal currency (e.g. 250,000 VND). Dividing amounts by 100 corrupts Vietnamese financial records by 100x.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (VND Fixed)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets (VND Accounting)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_vietnam_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "VND",
+        "amount_vnd": charge.get("amount", 0),
+        "is_momo": charge.get("payment_method_details", {}).get("type") == "momo",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  taiwan: {
+    slug: "taiwan",
+    name: "Taiwan",
+    countryCode: "TW",
+    flag: "🇹🇼",
+    currency: "TWD",
+    currencySymbol: "NT$",
+    regionHub: "Taipei (ap-east-1 proxy)",
+    edgeLatencyMs: 3.5,
+    complianceTitle: "Taiwan PDPA & Uniform Invoice (GUI)",
+    complianceSummary:
+      "Taipei edge node with automated JKOPAY and LINE Pay Taiwan webhooks, Taiwan Pay QR codes, and Ministry of Finance e-GUI tax invoice parsing.",
+    localRails: ["JKOPAY mobile payments", "LINE Pay Taiwan", "Taiwan Pay interoperable QR"],
+    keyTechnicalChallenge: "Taiwan requires Government Uniform Invoices (GUI) with 8-digit alphanumeric lottery numbers. Webhook processors must capture GUI numbers upon payment authorization.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (TWD Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (GUI Invoicing)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_taiwan_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    meta = charge.get("metadata", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "TWD",
+        "amount_twd": charge.get("amount", 0) / 100.0,
+        "gui_number": meta.get("gui_number"),
+        "is_linepay": charge.get("payment_method_details", {}).get("type") == "linepay",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  "hong-kong": {
+    slug: "hong-kong",
+    name: "Hong Kong",
+    countryCode: "HK",
+    flag: "🇭🇰",
+    currency: "HKD",
+    currencySymbol: "HK$",
+    regionHub: "Hong Kong (ap-east-1)",
+    edgeLatencyMs: 2.8,
+    complianceTitle: "PCPD (Personal Data Privacy Ordinance) & HKMA",
+    complianceSummary:
+      "Sub-3ms Asian financial gateway with automated Faster Payment System (FPS) clearing, Octopus card online webhooks, and multi-currency HKD/USD ledgers.",
+    localRails: ["FPS (Faster Payment System direct bank)", "Octopus card online payments", "AlipayHK & WeChat Pay HK"],
+    keyTechnicalChallenge: "FPS payments clear in real time across all Hong Kong licensed banks. Inbound webhooks must support dual-currency settlement (HKD/USD) with instant client notifications.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (FPS Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (HKD Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "paddle-to-slack", name: "Paddle to Slack" },
+    ],
+    sampleTransformationCode: `def transform_hk_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "HKD",
+        "amount_hkd": charge.get("amount", 0) / 100.0,
+        "is_fps": charge.get("payment_method_details", {}).get("type") == "fps",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  turkey: {
+    slug: "turkey",
+    name: "Turkey",
+    countryCode: "TR",
+    flag: "🇹🇷",
+    currency: "TRY",
+    currencySymbol: "₺",
+    regionHub: "Istanbul (eu-central-1 proxy)",
+    edgeLatencyMs: 4.9,
+    complianceTitle: "KVKK (Personal Data Protection Law No. 6698)",
+    complianceSummary:
+      "Turkish bridge with automated Troy domestic card scheme clearing, Papara digital wallet callbacks, and FAST interbank instant transfers.",
+    localRails: ["Troy domestic payment cards", "Papara & Tosla digital wallets", "FAST instant interbank transfers"],
+    keyTechnicalChallenge: "Troy is Turkey's mandatory national card payment system. Inbound webhooks must parse Troy-specific issuer authorization codes for domestic tax auditing.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Troy Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (TRY Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_turkey_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    card = charge.get("payment_method_details", {}).get("card", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "TRY",
+        "amount_try": charge.get("amount", 0) / 100.0,
+        "is_troy": card.get("brand") == "troy",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  israel: {
+    slug: "israel",
+    name: "Israel",
+    countryCode: "IL",
+    flag: "🇮🇱",
+    currency: "ILS",
+    currencySymbol: "₪",
+    regionHub: "Tel Aviv (il-central-1)",
+    edgeLatencyMs: 3.1,
+    complianceTitle: "PPA Privacy Protection & Amendment 13",
+    complianceSummary:
+      "Tel Aviv edge node with automated Bit and PayBox mobile payment hooks, Masav automated bank clearing, and Israeli 17% VAT ledger accounting.",
+    localRails: ["Bit (Bank Hapoalim mobile wallet)", "PayBox instant peer-to-merchant", "Masav direct interbank debit"],
+    keyTechnicalChallenge: "Bit and PayBox process millions of Israeli consumer checkouts via SMS or app callback. Webhooks must capture immediate confirmation tokens to avoid double-charging.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Bit Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (17% VAT)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "clerk-to-supabase", name: "Clerk to Supabase (PPA)" },
+    ],
+    sampleTransformationCode: `def transform_israel_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "ILS",
+        "amount_ils": charge.get("amount", 0) / 100.0,
+        "is_bit": charge.get("payment_method_details", {}).get("type") == "bit",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  egypt: {
+    slug: "egypt",
+    name: "Egypt",
+    countryCode: "EG",
+    flag: "🇪🇬",
+    currency: "EGP",
+    currencySymbol: "E£",
+    regionHub: "Cairo (me-central-1 proxy)",
+    edgeLatencyMs: 5.2,
+    complianceTitle: "Data Protection Law 151/2020 & CBE Regulations",
+    complianceSummary:
+      "North African gateway with automated Fawry cash voucher clearing, Vodafone Cash mobile wallet webhooks, and Central Bank of Egypt InstaPay processing.",
+    localRails: ["Fawry retail cash payment network", "Vodafone Cash & Orange Money", "InstaPay national IPN switch"],
+    keyTechnicalChallenge: "Fawry cash vouchers require customer payment at retail kiosks within 48 hours. Inbound webhooks must support asynchronous status reconciliation upon kiosk deposit.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (Fawry Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (EGP Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_egypt_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    details = charge.get("payment_method_details", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "EGP",
+        "amount_egp": charge.get("amount", 0) / 100.0,
+        "is_fawry": details.get("type") == "fawry",
+        "fawry_code": details.get("fawry", {}).get("reference_number"),
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  nigeria: {
+    slug: "nigeria",
+    name: "Nigeria",
+    countryCode: "NG",
+    flag: "🇳🇬",
+    currency: "NGN",
+    currencySymbol: "₦",
+    regionHub: "Lagos (af-south-1 proxy)",
+    edgeLatencyMs: 6.8,
+    complianceTitle: "NDPR (Nigeria Data Protection Regulation) & CBN",
+    complianceSummary:
+      "West African fintech capital proxy with automated NIBSS Instant Payment (NIP) reconciliation, Paystack/Flutterwave webhooks, and OPay/Moniepoint virtual accounts.",
+    localRails: ["NIP (NIBSS Instant Payments bank direct)", "Paystack & Flutterwave webhooks", "OPay & Moniepoint virtual accounts"],
+    keyTechnicalChallenge: "Virtual account bank transfers generate parallel bank status callbacks. Inbound webhooks must deduplicate bank session IDs to avoid double-crediting customer balances.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (NGN Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (NGN Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_nigeria_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "NGN",
+        "amount_ngn": charge.get("amount", 0) / 100.0,
+        "is_virtual_account": "bank_transfer" in charge.get("channel", ""),
+        "paid": charge.get("status") == "success",
+    }`,
+  },
+  kenya: {
+    slug: "kenya",
+    name: "Kenya",
+    countryCode: "KE",
+    flag: "🇰🇪",
+    currency: "KES",
+    currencySymbol: "KSh",
+    regionHub: "Nairobi (af-south-1 proxy)",
+    edgeLatencyMs: 6.4,
+    complianceTitle: "Data Protection Act 2019 (ODPC) & Safaricom API",
+    complianceSummary:
+      "East African mobile money leader with automated M-Pesa STK Push authorization callbacks, C2B validation hooks, and 16% Kenyan VAT calculations.",
+    localRails: ["M-Pesa STK Push (Lipa na M-Pesa)", "M-Pesa C2B / B2C payment webhooks", "Pesalink interbank clearing"],
+    keyTechnicalChallenge: "M-Pesa STK Push triggers immediate USSD prompt on customer phones. Inbound callbacks must process M-Pesa Receipt Numbers and phone hashes within 2 seconds.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (M-Pesa Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (16% VAT)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_mpesa_payment(payload: dict) -> dict:
+    body = payload.get("Body", {}).get("stkCallback", {})
+    items = {item["Name"]: item.get("Value") for item in body.get("CallbackMetadata", {}).get("Item", [])}
+    return {
+        "checkout_request_id": body.get("CheckoutRequestID"),
+        "mpesa_receipt": items.get("MpesaReceiptNumber"),
+        "amount_kes": float(items.get("Amount", 0.0)),
+        "phone": items.get("PhoneNumber"),
+        "paid": body.get("ResultCode") == 0,
+    }`,
+  },
+  greece: {
+    slug: "greece",
+    name: "Greece",
+    countryCode: "GR",
+    flag: "🇬🇷",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Athens (eu-south-1 proxy)",
+    edgeLatencyMs: 4.2,
+    complianceTitle: "HDPA & IAPR myDATA Real-Time E-Invoicing",
+    complianceSummary:
+      "Mediterranean gateway with automated IRIS online payments interbank transfer validation, Viva Wallet webhooks, and Greek 24% VAT calculation.",
+    localRails: ["IRIS online payments (national interbank switch)", "Viva Wallet payments", "SEPA Direct Debit"],
+    keyTechnicalChallenge: "Greece mandates electronic invoice reporting to the Independent Authority for Public Revenue (myDATA). Webhooks must capture MARK invoice clearance identifiers upon payment.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (IRIS Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (24% VAT)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_greece_order(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "EUR",
+        "amount_eur": charge.get("amount", 0) / 100.0,
+        "is_iris": charge.get("payment_method_details", {}).get("type") == "iris",
+        "country": "GR",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  "czech-republic": {
+    slug: "czech-republic",
+    name: "Czech Republic",
+    countryCode: "CZ",
+    flag: "🇨🇿",
+    currency: "CZK",
+    currencySymbol: "Kč",
+    regionHub: "Prague (eu-central-1 proxy)",
+    edgeLatencyMs: 3.6,
+    complianceTitle: "ÚOOÚ Data Protection & Czech Accounting Act",
+    complianceSummary:
+      "Central European node with automated Platba 24 direct bank transfer webhooks, QR Platba barcode clearing, and 21% Czech DPH tax calculations.",
+    localRails: ["Platba 24 bank direct transfers", "QR Platba banking QR codes", "GoPay Czech payment gateway"],
+    keyTechnicalChallenge: "Czech bank transfers rely on Variable Symbols (Variabilní symbol) to reconcile customer orders. Webhook handlers must extract variable symbol tokens from inbound payloads.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (CZK Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (21% DPH)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_czech_order(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    total_haleru = obj.get("total", 0)
+    net_haleru = round(total_haleru / 1.21)
+    return {
+        "order_id": obj.get("id"),
+        "currency": "CZK",
+        "total_czk": total_haleru / 100.0,
+        "dph_21_czk": (total_haleru - net_haleru) / 100.0,
+        "variable_symbol": obj.get("metadata", {}).get("variable_symbol"),
+        "paid": obj.get("status") == "paid",
+    }`,
+  },
+  romania: {
+    slug: "romania",
+    name: "Romania",
+    countryCode: "RO",
+    flag: "🇷🇴",
+    currency: "RON",
+    currencySymbol: "lei",
+    regionHub: "Bucharest (eu-central-1 proxy)",
+    edgeLatencyMs: 4.5,
+    complianceTitle: "ANSPDCP & Mandatory ANAF RO e-Factura",
+    complianceSummary:
+      "Eastern European tech corridor node with automated Netopia Payments hooks, PayU Romania integration, and mandatory ANAF RO e-Factura XML clearing.",
+    localRails: ["Netopia mobilPay cards & SMS", "PayU Romania instant bank transfers", "RO e-Factura national tax system"],
+    keyTechnicalChallenge: "Romania mandates real-time invoice clearance through the ANAF RO e-Factura national portal. Inbound webhooks must parse fiscal validation receipt tokens.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (RON Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (19% TVA)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_romania_order(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "RON",
+        "amount_ron": charge.get("amount", 0) / 100.0,
+        "is_card": charge.get("payment_method_details", {}).get("type") == "card",
+        "country": "RO",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  hungary: {
+    slug: "hungary",
+    name: "Hungary",
+    countryCode: "HU",
+    flag: "🇭🇺",
+    currency: "HUF",
+    currencySymbol: "Ft",
+    regionHub: "Budapest (eu-central-1 proxy)",
+    edgeLatencyMs: 3.9,
+    complianceTitle: "NAIH Privacy & NAV Online Számla Real-Time Reporting",
+    complianceSummary:
+      "Central European node with automated AFR (Immediate Transfer System) bank clearance, SimplePay by OTP Bank webhooks, and NAV Online Invoice XML data extraction.",
+    localRails: ["AFR (Immediate Transfer System - 5s clearance)", "SimplePay by OTP Bank", "Barion smart wallet"],
+    keyTechnicalChallenge: "Hungary enforces NAV Online Számla requiring real-time XML transmission of invoices with 27% VAT (highest in the EU) upon payment receipt.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (HUF Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (27% ÁFA)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_hungary_order(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "HUF",
+        "amount_huf": charge.get("amount", 0),
+        "is_simplepay": "simplepay" in charge.get("payment_method", ""),
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  uruguay: {
+    slug: "uruguay",
+    name: "Uruguay",
+    countryCode: "UY",
+    flag: "🇺🇾",
+    currency: "UYU",
+    currencySymbol: "$U",
+    regionHub: "Montevideo (sa-east-1 proxy)",
+    edgeLatencyMs: 9.2,
+    complianceTitle: "URCDP Data Protection & DGI CFE E-Invoicing",
+    complianceSummary:
+      "Latin American software hub gateway with automated PagosWeb interbank transfers, Redpagos/Abitab cash voucher clearing, and DGI CFE electronic invoicing.",
+    localRails: ["PagosWeb bank direct debits", "Redpagos & Abitab cash voucher networks", "DLocal cross-border clearing"],
+    keyTechnicalChallenge: "Uruguay enforces DGI Comprobantes Fiscales Electrónicos (CFE) for digital billing. Webhook listeners must record CFE fiscal serial numbers upon payment completion.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (UYU Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (CFE Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_uruguay_order(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "UYU",
+        "amount_uyu": charge.get("amount", 0) / 100.0,
+        "is_card": charge.get("payment_method_details", {}).get("type") == "card",
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
 };
 
 export function getLocalizedRecipeGuidance(

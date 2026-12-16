@@ -59,7 +59,7 @@ export default function RootLayout({
                 Recipes (60)
               </Link>
               <Link href="/regions" className="hover:text-indigo-600 transition-colors">
-                Regions (35)
+                Regions (50)
               </Link>
               <Link href="/errors" className="hover:text-indigo-600 transition-colors">
                 Errors
