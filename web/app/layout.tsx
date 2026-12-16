@@ -61,6 +61,9 @@ export default function RootLayout({
               <Link href="/regions" className="hover:text-indigo-600 transition-colors">
                 Regions (50)
               </Link>
+              <Link href="/webhooks" className="hover:text-indigo-600 transition-colors">
+                Pillars
+              </Link>
               <Link href="/errors" className="hover:text-indigo-600 transition-colors">
                 Errors
               </Link>
@@ -99,6 +102,9 @@ export default function RootLayout({
               </Link>
               <Link href="/regions" className="hover:text-slate-900 transition-colors">
                 Regions
+              </Link>
+              <Link href="/webhooks" className="hover:text-slate-900 transition-colors">
+                Pillars
               </Link>
               <Link href="/errors" className="hover:text-slate-900 transition-colors">
                 Errors

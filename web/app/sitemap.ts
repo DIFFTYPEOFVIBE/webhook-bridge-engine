@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { Pool } from "pg";
 import { REGIONS_CATALOG } from "@/lib/regions";
 import { ERROR_GUIDES } from "@/lib/errors_data";
+import { PROVIDER_PILLARS } from "@/lib/providers_data";
 
 export const revalidate = 3600;
 
@@ -37,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const allRegions = Object.keys(REGIONS_CATALOG);
   const errorSlugs = Object.keys(ERROR_GUIDES);
+  const providerSlugs = Object.keys(PROVIDER_PILLARS);
 
   const baseStaticEntries: MetadataRoute.Sitemap = [
     {
@@ -53,6 +55,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${baseUrl}/regions`,
+      lastModified: now,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/webhooks`,
       lastModified: now,
       changeFrequency: "daily",
       priority: 0.9,
@@ -115,8 +123,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
+  const providerHubEntries: MetadataRoute.Sitemap = providerSlugs.map((slug) => ({
+    url: `${baseUrl}/webhooks/${slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.9,
+  }));
+
   if (!process.env.DATABASE_URL) {
-    return [...baseStaticEntries, ...regionalHubEntries, ...errorGuideEntries];
+    return [...baseStaticEntries, ...regionalHubEntries, ...errorGuideEntries, ...providerHubEntries];
   }
 
   const pool = getPgPool();
@@ -165,6 +180,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...baseStaticEntries,
     ...regionalHubEntries,
     ...errorGuideEntries,
+    ...providerHubEntries,
     ...recipeEntries,
     ...localizedEntries,
   ];
