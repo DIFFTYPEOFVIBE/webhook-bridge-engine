@@ -15,11 +15,11 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/integrations"],
-        disallow: ["/dashboard/", "/api/"],
+        allow: ["/", "/integrations", "/regions", "/webhooks", "/errors", "/tools", "/pricing"],
+        disallow: ["/dashboard/"],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: [`${baseUrl}/sitemap.xml`, `${baseUrl}/feed.xml`],
     host: baseUrl,
   };
 }

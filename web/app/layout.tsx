@@ -28,6 +28,35 @@ export const metadata: Metadata = {
     locale: 'en_US',
     type: 'website',
   },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'WebhookMatrix | B2B Webhook Matrix & Guaranteed Delivery Engine',
+    description:
+      'Enterprise-grade webhook ingestion bridge, programmatic retry engine, and 3,000+ regional integration blueprints.',
+  },
+};
+
+const GLOBAL_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      name: 'WebhookMatrix',
+      url: 'https://webhookmatrix.com',
+      description: 'Guaranteed webhook delivery and programmatic SEO matrix.',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: 'https://webhookmatrix.com/integrations?q={search_term_string}',
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@type': 'Organization',
+      name: 'Barnes Enterprises LLC',
+      url: 'https://webhookmatrix.com',
+      logo: 'https://webhookmatrix.com/api/og?title=WebhookMatrix&badge=Barnes+Enterprises',
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -37,6 +66,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(GLOBAL_SCHEMA) }}
+        />
+      </head>
       <body className="flex flex-col min-h-screen text-slate-900 bg-slate-50 antialiased selection:bg-indigo-500 selection:text-white">
         <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
           <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
