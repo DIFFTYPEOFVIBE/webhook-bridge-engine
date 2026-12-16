@@ -400,6 +400,12 @@ export default async function IntegrationPage({
             { slug: "japan", flag: "🇯🇵", name: "Japan (JPY Zero-Decimal)" },
             { slug: "united-states", flag: "🇺🇸", name: "United States (ACH / SOC2)" },
             { slug: "india", flag: "🇮🇳", name: "India (UPI / RBI)" },
+            { slug: "canada", flag: "🇨🇦", name: "Canada (PAD / PIPEDA)" },
+            { slug: "australia", flag: "🇦🇺", name: "Australia (PayID / GST)" },
+            { slug: "france", flag: "🇫🇷", name: "France (CB / CNIL)" },
+            { slug: "netherlands", flag: "🇳🇱", name: "Netherlands (iDEAL / EU)" },
+            { slug: "singapore", flag: "🇸🇬", name: "Singapore (PayNow / PDPA)" },
+            { slug: "south-korea", flag: "🇰🇷", name: "South Korea (Kakao / PIPA)" },
           ].map((reg) => (
             <Link
               key={reg.slug}

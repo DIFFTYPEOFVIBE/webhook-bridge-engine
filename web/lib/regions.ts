@@ -252,6 +252,235 @@ def transform_ach_webhook(payload: dict) -> dict:
         "requires_pre_debit_24h": True,
     }`,
   },
+  canada: {
+    slug: "canada",
+    name: "Canada",
+    countryCode: "CA",
+    flag: "🇨🇦",
+    currency: "CAD",
+    currencySymbol: "C$",
+    regionHub: "Montreal (ca-central-1)",
+    edgeLatencyMs: 3.8,
+    complianceTitle: "PIPEDA & Quebec Law 25",
+    complianceSummary:
+      "Strict provincial data residency compliance with automated multi-tier Canadian tax splitting (GST, HST, PST, QST) and Interac e-Transfer status webhooks.",
+    localRails: [
+      "Interac e-Transfer (transfer.completed)",
+      "Pre-Authorized Debit PAD (charge.pending)",
+      "Stripe CAD domestic credit card settlement",
+    ],
+    keyTechnicalChallenge:
+      "Canadian sales require multi-jurisdictional tax splitting (5% GST up to 15% combined HST/QST depending on customer province). Webhook listeners must parse provincial addresses before tax ledger insertion.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (CAD Alerts)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets (Canadian Tax)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL (PIPEDA)" },
+    ],
+    sampleTransformationCode: `PROVINCIAL_TAX = {"ON": 0.13, "QC": 0.14975, "BC": 0.12, "AB": 0.05}
+
+def transform_canada_order(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    prov = obj.get("shipping", {}).get("address", {}).get("state", "AB")
+    rate = PROVINCIAL_TAX.get(prov, 0.05)
+    amt = obj.get("amount", 0) / 100.0
+    return {
+        "order_id": obj.get("id"),
+        "currency": "CAD",
+        "province": prov,
+        "total_cad": amt,
+        "tax_est": round(amt * rate, 2),
+        "is_interac": obj.get("payment_method_details", {}).get("type") == "interac",
+    }`,
+  },
+  australia: {
+    slug: "australia",
+    name: "Australia",
+    countryCode: "AU",
+    flag: "🇦🇺",
+    currency: "AUD",
+    currencySymbol: "A$",
+    regionHub: "Sydney (ap-southeast-2)",
+    edgeLatencyMs: 5.4,
+    complianceTitle: "Privacy Act 1988 & Consumer Data Right (CDR)",
+    complianceSummary:
+      "Compliant Australian edge routing with automated 10% GST line-item extraction for Xero / MYOB reconciliation and PayID instant payment webhook listeners.",
+    localRails: [
+      "PayID & Osko instant settlement",
+      "BECS Direct Debit (charge.pending → charge.succeeded)",
+      "Afterpay & Zip BNPL status webhooks",
+    ],
+    keyTechnicalChallenge:
+      "Australian tax law requires strict 10% GST extraction on taxable supplies. Inbound webhooks streaming to accounting databases must isolate tax-free vs. GST components.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (AUD Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (GST Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets (AUD Orders)" },
+      { slug: "chargebee-to-slack", name: "Chargebee to Slack" },
+    ],
+    sampleTransformationCode: `def transform_australia_invoice(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    total_cents = obj.get("total", 0)
+    net_cents = round(total_cents / 1.10)
+    return {
+        "invoice_id": obj.get("id"),
+        "currency": "AUD",
+        "total_aud": total_cents / 100.0,
+        "net_aud": net_cents / 100.0,
+        "gst_aud": (total_cents - net_cents) / 100.0,
+        "is_becs": obj.get("payment_method_details", {}).get("type") == "au_becs_debit",
+    }`,
+  },
+  france: {
+    slug: "france",
+    name: "France",
+    countryCode: "FR",
+    flag: "🇫🇷",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Paris (eu-west-3)",
+    edgeLatencyMs: 4.5,
+    complianceTitle: "CNIL Data Privacy & Factur-X Standard",
+    complianceSummary:
+      "Strict French CNIL personal data sovereignty routing with dual CB (Cartes Bancaires) network settlement and e-invoicing Factur-X data structures.",
+    localRails: [
+      "Cartes Bancaires (CB network routing)",
+      "SEPA Direct Debit & Credit Transfer",
+      "Alma & Klarna installment settlement",
+    ],
+    keyTechnicalChallenge:
+      "Cartes Bancaires (CB) is the dominant payment network in France. Webhooks must differentiate domestic CB clearing from standard Visa/Mastercard transactions for lower interchange accounting.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (CB Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL (CNIL Safe)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+    ],
+    sampleTransformationCode: `def transform_french_charge(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    card = obj.get("payment_method_details", {}).get("card", {})
+    return {
+        "charge_id": obj.get("id"),
+        "currency": "EUR",
+        "amount_eur": obj.get("amount", 0) / 100.0,
+        "network": card.get("network"),
+        "is_cb": "cartes_bancaires" in card.get("available_payout_methods", []),
+        "country": "FR",
+    }`,
+  },
+  netherlands: {
+    slug: "netherlands",
+    name: "Netherlands",
+    countryCode: "NL",
+    flag: "🇳🇱",
+    currency: "EUR",
+    currencySymbol: "€",
+    regionHub: "Amsterdam (eu-west-1)",
+    edgeLatencyMs: 3.9,
+    complianceTitle: "Dutch DPA (AP) & European Data Sovereignty",
+    complianceSummary:
+      "High-throughput edge ingestion in Amsterdam with native iDEAL 2.0 biometric and QR payment state synchronization and SEPA Credit routing.",
+    localRails: [
+      "iDEAL 2.0 (payment_intent.succeeded / action_required)",
+      "SEPA Direct Debit (reversal & chargeback tracking)",
+      "Bancontact cross-border clearing",
+    ],
+    keyTechnicalChallenge:
+      "iDEAL represents over 60% of all Dutch e-commerce checkouts. iDEAL webhooks require real-time redirection callbacks and synchronous webhook state mapping to unlock digital access.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (iDEAL Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (EUR Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "hubspot-to-postgres", name: "HubSpot to PostgreSQL" },
+    ],
+    sampleTransformationCode: `def transform_ideal_payment(payload: dict) -> dict:
+    obj = payload.get("data", {}).get("object", {})
+    details = obj.get("payment_method_details", {})
+    return {
+        "payment_id": obj.get("id"),
+        "currency": "EUR",
+        "amount_eur": obj.get("amount", 0) / 100.0,
+        "is_ideal": details.get("type") == "ideal",
+        "ideal_bank": details.get("ideal", {}).get("bank"),
+        "status": obj.get("status"),
+    }`,
+  },
+  singapore: {
+    slug: "singapore",
+    name: "Singapore",
+    countryCode: "SG",
+    flag: "🇸🇬",
+    currency: "SGD",
+    currencySymbol: "S$",
+    regionHub: "Singapore (ap-southeast-1)",
+    edgeLatencyMs: 4.1,
+    complianceTitle: "Personal Data Protection Act (PDPA)",
+    complianceSummary:
+      "Southeast Asia central ingress node with automated PayNow QR dynamic status processing, GrabPay mobile wallet ingestion, and FAST real-time settlement.",
+    localRails: [
+      "PayNow Dynamic QR (payment.succeeded)",
+      "GrabPay & ShopeePay mobile wallet webhooks",
+      "FAST (Fast And Secure Transfers) clearing",
+    ],
+    keyTechnicalChallenge:
+      "PayNow QR codes generate asynchronous webhooks when scanned by any participating retail banking app. Webhook routing must deduplicate parallel customer bank notifications.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (PayNow Alerts)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL (SGD Ledger)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets" },
+      { slug: "clerk-to-supabase", name: "Clerk to Supabase (PDPA Compliant)" },
+    ],
+    sampleTransformationCode: `def transform_paynow_event(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    method = charge.get("payment_method_details", {})
+    return {
+        "charge_id": charge.get("id"),
+        "currency": "SGD",
+        "amount_sgd": charge.get("amount", 0) / 100.0,
+        "is_paynow": method.get("type") == "paynow",
+        "reference": method.get("paynow", {}).get("reference"),
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
+  "south-korea": {
+    slug: "south-korea",
+    name: "South Korea",
+    countryCode: "KR",
+    flag: "🇰🇷",
+    currency: "KRW",
+    currencySymbol: "₩",
+    regionHub: "Seoul (ap-northeast-2)",
+    edgeLatencyMs: 6.2,
+    complianceTitle: "PIPA (Personal Information Protection Act)",
+    complianceSummary:
+      "Zero-decimal Korean Won (KRW) normalization with automated KakaoPay, Toss Payments, and Naver Pay mobile super-app payment webhook adapters.",
+    localRails: [
+      "KakaoPay & Naver Pay mobile payments",
+      "Toss Payments instant bank transfers",
+      "Domestic Korean card networks (Shinhan, Hyundai, Samsung)",
+    ],
+    keyTechnicalChallenge:
+      "Korean Won (KRW) is a zero-decimal currency (10,000 KRW = 10,000 integer). Dividing by 100 corrupts Korean ledger balances by 100x. Korean privacy law (PIPA) also requires residential number masking.",
+    recommendedRecipes: [
+      { slug: "stripe-to-slack", name: "Stripe to Slack (KRW Fixed)" },
+      { slug: "shopify-to-google-sheets", name: "Shopify to Sheets (KRW Accounting)" },
+      { slug: "stripe-to-postgres", name: "Stripe to PostgreSQL" },
+      { slug: "github-to-slack", name: "GitHub to Slack" },
+    ],
+    sampleTransformationCode: `ZERO_DECIMAL = {"KRW", "JPY", "VND"}
+
+def transform_korean_payment(payload: dict) -> dict:
+    charge = payload.get("data", {}).get("object", {})
+    curr = charge.get("currency", "krw").upper()
+    raw = charge.get("amount", 0)
+    amt = raw if curr in ZERO_DECIMAL else (raw / 100.0)
+    return {
+        "charge_id": charge.get("id"),
+        "currency": curr,
+        "amount_krw": amt,
+        "paid": charge.get("status") == "succeeded",
+    }`,
+  },
 };
 
 export function getLocalizedRecipeGuidance(

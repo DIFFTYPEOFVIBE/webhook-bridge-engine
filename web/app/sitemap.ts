@@ -114,6 +114,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.85,
     },
     {
+      url: `${baseUrl}/regions/canada`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/regions/australia`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/regions/france`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/regions/netherlands`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/regions/singapore`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/regions/south-korea`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
       url: `${baseUrl}/pricing`,
       lastModified: now,
       changeFrequency: "weekly",
@@ -180,7 +216,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  const regions = ["germany", "brazil", "united-kingdom", "japan", "united-states", "india"];
+  const regions = [
+    "germany",
+    "brazil",
+    "united-kingdom",
+    "japan",
+    "united-states",
+    "india",
+    "canada",
+    "australia",
+    "france",
+    "netherlands",
+    "singapore",
+    "south-korea",
+  ];
   const localizedEntries: MetadataRoute.Sitemap = [];
 
   for (const row of rows) {
