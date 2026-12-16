@@ -1,10 +1,3 @@
-databases:
-  - name: webhook-bridge-postgres
-    databaseName: webhook_bridge
-    user: webhook_admin
-    plan: free
-    region: oregon
-
 services:
   # 1. FastAPI Webhook Ingestion API & Stripe Billing Router
   - type: web
@@ -16,17 +9,15 @@ services:
     healthCheckPath: /healthz
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: webhook-bridge-postgres
-          property: connectionString
+        sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
       - key: INDEXNOW_KEY
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
-        sync: false
+        value: https://webhookmatrix.com
       - key: ALLOWED_ORIGINS
-        value: "*"
+        value: https://webhookmatrix.com,https://www.webhookmatrix.com,http://localhost:3000
 
   # 2. Asynchronous Webhook Retry & Outbound Delivery Worker
   - type: worker
@@ -36,11 +27,9 @@ services:
     startCommand: python -m workers.webhook_delivery_worker
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: webhook-bridge-postgres
-          property: connectionString
+        sync: false
 
-  # 3. Scheduled IndexNow SEO Sync (Every 6 hours)
+  # 3. Scheduled IndexNow SEO Sync (Redundancy every 6 hours)
   - type: cron
     name: indexnow-cron-sync
     runtime: python
@@ -49,10 +38,9 @@ services:
     startCommand: python scripts/submit_integration_indexnow.py --batch-size 500 && python scripts/retry_indexnow_failures.py --max-attempts 5
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: webhook-bridge-postgres
-          property: connectionString
+        sync: false
       - key: INDEXNOW_KEY
         sync: false
       - key: NEXT_PUBLIC_SITE_URL
-        sync: false
+        value: https://webhookmatrix.com
+
