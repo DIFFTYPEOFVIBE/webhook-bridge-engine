@@ -1,0 +1,62 @@
+name: Daily Operational Routine Orchestrator
+
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Operational Day Protocol'
+        required: true
+        default: 'today'
+        type: choice
+        options:
+          - today
+          - monday
+          - tuesday
+          - wednesday
+          - thursday
+          - friday
+          - weekend
+          - all
+  schedule:
+    # Runs Daily at 08:00 UTC (03:00 EST / 00:00 PST)
+    - cron: '0 8 * * *'
+
+jobs:
+  daily_operations:
+    name: Execute 15-Minute Operational Protocol
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install stripe psycopg2-binary python-dotenv
+
+      - name: Run Daily Protocol
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SLACK_WEBHOOK_URL: ${{ secrets.INDEXNOW_ALERT_WEBHOOK_URL }}
+          NEXT_PUBLIC_SITE_URL: https://webhookmatrix.com
+        run: |
+          DAY_ARG="${{ github.event.inputs.day || 'today' }}"
+          python scripts/daily_operational_routine.py --day "$DAY_ARG" --save
+
+      - name: Commit Daily Operational Log
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "Daily Operations Bot"
+          if [ -d "reports/daily_operations" ]; then
+            git add reports/daily_operations/
+            git diff --staged --quiet || git commit -m "chore(ops): daily operational briefing [skip ci]"
+            git push
+          fi
