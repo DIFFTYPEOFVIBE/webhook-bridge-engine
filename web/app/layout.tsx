@@ -58,6 +58,9 @@ export default function RootLayout({
               <Link href="/integrations" className="hover:text-indigo-600 transition-colors">
                 Recipe Catalog (60)
               </Link>
+              <Link href="/regions" className="hover:text-indigo-600 transition-colors">
+                Regions (6)
+              </Link>
               <Link href="/sitemap.xml" className="hover:text-indigo-600 transition-colors">
                 Sitemap
               </Link>
@@ -87,6 +90,9 @@ export default function RootLayout({
             <div className="flex items-center gap-6">
               <Link href="/integrations" className="hover:text-slate-900 transition-colors">
                 Integrations
+              </Link>
+              <Link href="/regions" className="hover:text-slate-900 transition-colors">
+                Regions
               </Link>
               <Link href="/sitemap.xml" className="hover:text-slate-900 transition-colors">
                 XML Sitemap
