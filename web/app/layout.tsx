@@ -56,13 +56,16 @@ export default function RootLayout({
 
             <nav className="flex items-center gap-6 text-sm font-medium text-slate-600">
               <Link href="/integrations" className="hover:text-indigo-600 transition-colors">
-                Recipe Catalog (60)
+                Recipes (60)
               </Link>
               <Link href="/regions" className="hover:text-indigo-600 transition-colors">
                 Regions (6)
               </Link>
-              <Link href="/sitemap.xml" className="hover:text-indigo-600 transition-colors">
-                Sitemap
+              <Link href="/errors" className="hover:text-indigo-600 transition-colors">
+                Errors
+              </Link>
+              <Link href="/pricing" className="hover:text-indigo-600 transition-colors">
+                Pricing
               </Link>
               <a
                 href="https://github.com/DIFFTYPEOFVIBE/webhook-bridge-engine"
@@ -93,6 +96,12 @@ export default function RootLayout({
               </Link>
               <Link href="/regions" className="hover:text-slate-900 transition-colors">
                 Regions
+              </Link>
+              <Link href="/errors" className="hover:text-slate-900 transition-colors">
+                Errors
+              </Link>
+              <Link href="/pricing" className="hover:text-slate-900 transition-colors">
+                Pricing
               </Link>
               <Link href="/sitemap.xml" className="hover:text-slate-900 transition-colors">
                 XML Sitemap
