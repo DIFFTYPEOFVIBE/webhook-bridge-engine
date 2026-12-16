@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import HeroPlayground from '@/components/HeroPlayground';
 
 const FEATURED = [
   { slug: 'stripe-to-slack', source: 'Stripe', target: 'Slack', desc: 'Instant alerts on paid invoices and subscription cancellations with payload validation.', tag: 'Billing' },
@@ -45,6 +46,11 @@ export default function HomePage() {
             >
               GitHub Source
             </a>
+          </div>
+
+          {/* Interactive Hero Webhook Debugger */}
+          <div className="mt-10">
+            <HeroPlayground />
           </div>
 
           <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4 border-y border-slate-200 bg-white/70 py-6">
