@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { generateFaqSchema } from "@/lib/schema";
+import CheckoutButton from "@/components/CheckoutButton";
 
 export const metadata: Metadata = {
   title: "Pricing Plans: Transparent Webhook Ingestion & Delivery | WebhookMatrix",
@@ -59,7 +60,9 @@ export default function PricingPage() {
               <li>✓ 14-day audit retention</li>
             </ul>
           </div>
-          <Link href="/dashboard/endpoints/new" className="mt-6 block rounded-lg bg-indigo-600 py-2 text-center text-xs font-semibold text-white hover:bg-indigo-500 shadow-sm">Upgrade to Pro</Link>
+          <CheckoutButton plan="pro" className="mt-6 block w-full rounded-lg bg-indigo-600 py-2 text-center text-xs font-semibold text-white hover:bg-indigo-500 shadow-sm transition-colors">
+            Upgrade to Pro
+          </CheckoutButton>
         </div>
 
         {/* Enterprise */}
@@ -75,7 +78,9 @@ export default function PricingPage() {
               <li>✓ 90-day payload retention</li>
             </ul>
           </div>
-          <Link href="/dashboard/endpoints/new" className="mt-6 block rounded-lg bg-slate-900 py-2 text-center text-xs font-semibold text-white hover:bg-slate-800">Deploy Enterprise</Link>
+          <CheckoutButton plan="enterprise" className="mt-6 block w-full rounded-lg bg-slate-900 py-2 text-center text-xs font-semibold text-white hover:bg-slate-800 transition-colors">
+            Deploy Enterprise
+          </CheckoutButton>
         </div>
       </div>
 
