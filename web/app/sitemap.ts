@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { REGIONS_CATALOG } from "@/lib/regions";
 import { ERROR_GUIDES } from "@/lib/errors_data";
 import { PROVIDER_PILLARS } from "@/lib/providers_data";
+import { COMPARISONS } from "@/lib/comparisons_data";
 
 export const revalidate = 3600;
 
@@ -130,8 +131,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
+  const comparisonEntries: MetadataRoute.Sitemap = Object.keys(COMPARISONS).map((slug) => ({
+    url: `${baseUrl}/vs/${slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.9,
+  }));
+
   if (!process.env.DATABASE_URL) {
-    return [...baseStaticEntries, ...regionalHubEntries, ...errorGuideEntries, ...providerHubEntries];
+    return [
+      ...baseStaticEntries,
+      ...regionalHubEntries,
+      ...errorGuideEntries,
+      ...providerHubEntries,
+      ...comparisonEntries,
+    ];
   }
 
   const pool = getPgPool();
@@ -181,6 +195,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...regionalHubEntries,
     ...errorGuideEntries,
     ...providerHubEntries,
+    ...comparisonEntries,
     ...recipeEntries,
     ...localizedEntries,
   ];
