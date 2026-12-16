@@ -150,6 +150,9 @@ export default function RootLayout({
               <Link href="/pricing" className="hover:text-slate-900 transition-colors">
                 Pricing
               </Link>
+              <Link href="/dashboard/financials" className="hover:text-slate-900 transition-colors">
+                Financials
+              </Link>
               <Link href="/sitemap.xml" className="hover:text-slate-900 transition-colors">
                 XML Sitemap
               </Link>
