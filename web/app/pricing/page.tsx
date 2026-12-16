@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { generateFaqSchema } from "@/lib/schema";
 import CheckoutButton from "@/components/CheckoutButton";
+import RoiCalculator from "@/components/RoiCalculator";
 
 export const metadata: Metadata = {
   title: "Pricing Plans: Transparent Webhook Ingestion & Delivery | WebhookMatrix",
@@ -83,6 +84,8 @@ export default function PricingPage() {
           </CheckoutButton>
         </div>
       </div>
+
+      <RoiCalculator />
 
       <section className="max-w-2xl mx-auto space-y-4 pt-8 border-t">
         <h2 className="text-xl font-bold tracking-tight text-slate-950 text-center">Frequently Asked Questions</h2>
