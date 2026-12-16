@@ -3,10 +3,10 @@ import Link from 'next/link';
 const FEATURED = [
   { slug: 'stripe-to-slack', source: 'Stripe', target: 'Slack', desc: 'Instant alerts on paid invoices and subscription cancellations with payload validation.', tag: 'Billing' },
   { slug: 'shopify-to-google-sheets', source: 'Shopify', target: 'Google Sheets', desc: 'Stream live order creation, fulfillment, and refunds into team spreadsheets.', tag: 'E-Commerce' },
-  { slug: 'hubspot-to-postgresql', source: 'HubSpot', target: 'PostgreSQL', desc: 'Sync contact updates and deal creations directly to your analytics database.', tag: 'CRM' },
+  { slug: 'hubspot-to-postgres', source: 'HubSpot', target: 'PostgreSQL', desc: 'Sync contact updates and deal creations directly to your analytics database.', tag: 'CRM' },
   { slug: 'clerk-to-supabase', source: 'Clerk', target: 'Supabase', desc: 'Mirrors user signup and session events directly into public.users with zero drops.', tag: 'Auth' },
   { slug: 'github-to-notion', source: 'GitHub', target: 'Notion', desc: 'Creates sprint board items and release changelog records on pull request merges.', tag: 'DevOps' },
-  { slug: 'twilio-to-discord', source: 'Twilio', target: 'Discord', desc: 'Forward incoming SMS messages and delivery failure alerts to Discord channels.', tag: 'Support' },
+  { slug: 'twilio-to-slack', source: 'Twilio', target: 'Slack', desc: 'Forward incoming SMS messages and delivery failure alerts to Slack channels.', tag: 'Support' },
 ];
 
 export default function HomePage() {
