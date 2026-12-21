@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-12-21 14:02:09 UTC",
+  "pseo": {
+    "total_urls": 3124,
+    "base_recipes": 60,
+    "country_variants": 3000,
+    "provider_pillars": 4,
+    "error_guides": 4,
+    "tools": 1,
+    "sitemap_url": "https://webhookmatrix.com/sitemap.xml",
+    "feed_url": "https://webhookmatrix.com/feed.xml",
+    "indexnow_engine": "Active (15-min scheduled cycles)"
+  },
+  "revenue": {
+    "mrr": 0.0,
+    "arr": 0.0,
+    "cleared_cash": 0.0,
+    "active_paying_subscribers": 0,
+    "tenants": {
+      "enterprise": 1,
+      "pro": 0,
+      "free": 0
+    }
+  },
+  "delivery_engine": {
+    "total_events": 1,
+    "delivered": 1,
+    "uptime_pct": 100.0
+  }
+}
