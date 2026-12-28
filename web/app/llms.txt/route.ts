@@ -31,6 +31,12 @@ WebhookMatrix (https://webhookmatrix.com) is a high-throughput, multi-tenant web
 - Error Diagnostic Guides: https://webhookmatrix.com/errors
 - Full XML Sitemap: https://webhookmatrix.com/sitemap.xml
 - RSS / Syndication Feed: https://webhookmatrix.com/feed.xml
+- Legal & Compliance Trust Center: https://webhookmatrix.com/legal
+- Master Terms of Service: https://webhookmatrix.com/terms
+- Privacy Policy (GDPR / CCPA): https://webhookmatrix.com/privacy
+- Data Processing Addendum (GDPR Art. 28): https://webhookmatrix.com/dpa
+- Service Level Agreement (99.99% Enterprise): https://webhookmatrix.com/sla
+- Security Controls & Cryptographic Architecture: https://webhookmatrix.com/security
 - Full Documentation: https://webhookmatrix.com/llms-full.txt
 `;
 

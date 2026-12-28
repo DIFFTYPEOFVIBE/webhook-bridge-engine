@@ -1,8 +1,14 @@
 import crypto from "node:crypto";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { Pool } from "pg";
 import { ProvisionForm, type RecipeOption, type ProvisionedResult } from "./ProvisionForm";
+
+export const metadata: Metadata = {
+  title: "New Webhook Endpoint | WebhookMatrix Admin",
+  robots: { index: false, follow: false },
+};
 
 export const dynamic = "force-dynamic";
 
@@ -185,7 +191,7 @@ async function createEndpointAction(
     ]
   );
 
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com").replace(/\/$/, "");
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://webhookmatrix.com").replace(/\/$/, "");
   const ingestUrl = `${baseUrl}/api/v1/webhooks/ingest/${ingestToken}`;
 
   revalidatePath("/dashboard/webhooks");

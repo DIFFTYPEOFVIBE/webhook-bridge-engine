@@ -13,6 +13,10 @@ on:
         description: "Max retry attempts per failed batch"
         required: false
         default: "5"
+      submit_full_sitemap:
+        description: "Fetch and submit full sitemap.xml to Bing IndexNow"
+        required: false
+        default: "false"
 
 concurrency:
   group: indexnow-cron-workflow
@@ -29,6 +33,7 @@ jobs:
       NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
       INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
       INDEXNOW_KEY_LOCATION: ${{ secrets.INDEXNOW_KEY_LOCATION }}
+      INDEXNOW_ENDPOINT: https://www.bing.com/indexnow
 
     steps:
       - name: Checkout repository
@@ -52,6 +57,12 @@ jobs:
         run: |
           BATCH_SIZE="${{ github.event.inputs.batch_size || '500' }}"
           python scripts/submit_integration_indexnow.py --batch-size "${BATCH_SIZE}"
+
+      - name: Submit full sitemap to IndexNow (if enabled)
+        if: ${{ github.event.inputs.submit_full_sitemap == 'true' }}
+        run: |
+          BATCH_SIZE="${{ github.event.inputs.batch_size || '500' }}"
+          python scripts/submit_sitemap_indexnow.py --batch-size "${BATCH_SIZE}"
 
       - name: Retry unresolved IndexNow batch failures
         run: |

@@ -192,3 +192,38 @@ async def assert_can_queue_deliveries(
 
     return snapshot
 
+
+async def notify_quota_threshold_if_needed(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    snapshot: WorkspaceQuotaSnapshot,
+) -> None:
+    """If delivery usage reaches 80% or 100%, dispatch upgrade alert to workspace owner."""
+    if snapshot.monthly_delivery_limit <= 0:
+        return
+    usage_pct = int((snapshot.monthly_deliveries_used / snapshot.monthly_delivery_limit) * 100)
+    if usage_pct < 80:
+        return
+
+    threshold = 100 if usage_pct >= 100 else 80
+    try:
+        ws_row = (
+            await db.execute(
+                text("SELECT owner_email FROM integration_workspaces WHERE tenant_id = :tid LIMIT 1"),
+                {"tid": str(tenant_id)},
+            )
+        ).first()
+        if ws_row and getattr(ws_row, "owner_email", None):
+            from services.resend_mailer import default_mailer
+            await default_mailer.send_quota_threshold_warning(
+                to_email=ws_row.owner_email,
+                plan_tier=snapshot.plan_tier,
+                current_deliveries=snapshot.monthly_deliveries_used,
+                delivery_limit=snapshot.monthly_delivery_limit,
+                threshold_pct=threshold,
+            )
+    except Exception:
+        # Non-blocking notification
+        pass
+
+

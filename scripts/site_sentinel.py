@@ -44,6 +44,12 @@ TEST_ROUTES: List[Dict[str, str]] = [
     {"path": "/sitemap.xml", "desc": "3,124 URL Dynamic XML Sitemap", "type": "Technical"},
     {"path": "/feed.xml", "desc": "Instant Fast-Path RSS/Atom Syndication Feed", "type": "Technical"},
     {"path": "/robots.txt", "desc": "Robots Directives & Crawler Allow-List", "type": "Technical"},
+    {"path": "/legal", "desc": "Legal, Compliance & Trust Center", "type": "Legal"},
+    {"path": "/terms", "desc": "Master Terms of Service", "type": "Legal"},
+    {"path": "/privacy", "desc": "Privacy Policy & GDPR Disclosure", "type": "Legal"},
+    {"path": "/dpa", "desc": "Data Processing Addendum (GDPR Art. 28)", "type": "Legal"},
+    {"path": "/sla", "desc": "Service Level Agreement (99.99%)", "type": "Legal"},
+    {"path": "/security", "desc": "Security Architecture & Cryptographic Controls", "type": "Legal"},
 ]
 
 def probe_url(base_url: str, item: Dict[str, str], timeout: float = 15.0) -> Dict[str, Any]:

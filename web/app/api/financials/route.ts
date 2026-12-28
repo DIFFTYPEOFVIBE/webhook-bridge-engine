@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 const RENDER_COGS_MONTHLY = 14.00;
 const NEON_COGS_MONTHLY = 0.00;
 const NAMECHEAP_OPEX_MONTHLY = 1.00;
+const IP_ASSET_BASE_FLOOR = 350000.0;
 
 export async function GET() {
   const stripeKey = process.env.STRIPE_SECRET_KEY;
@@ -88,11 +89,72 @@ export async function GET() {
   const stockholdersEquity = totalAssets - totalLiabilities;
   const totalLiabAndEquity = totalLiabilities + stockholdersEquity;
 
+  // Compute Institutional Enterprise Valuation
+  let targetMultiple = 8.0;
+  const multipleBreakdown = [
+    {
+      factor: "B2B Developer Infrastructure Baseline",
+      addition: 8.0,
+      notes: "Core API proxy, HMAC signature verification & guaranteed delivery engine",
+    },
+  ];
+
+  if (grossMarginPct >= 95.0) {
+    targetMultiple += 2.0;
+    multipleBreakdown.push({
+      factor: "Tier-1 SaaS Gross Margins (>=95%)",
+      addition: 2.0,
+      notes: `Serverless compute & efficient egress model (${grossMarginPct.toFixed(1)}%)`,
+    });
+  } else if (grossMarginPct >= 90.0) {
+    targetMultiple += 1.0;
+    multipleBreakdown.push({
+      factor: "High SaaS Gross Margins (>=90%)",
+      addition: 1.0,
+      notes: `Healthy software margins (${grossMarginPct.toFixed(1)}%)`,
+    });
+  }
+
+  if (dbCounts.enterprise > 0) {
+    targetMultiple += 1.0;
+    multipleBreakdown.push({
+      factor: "Enterprise Contract Mix",
+      addition: 1.0,
+      notes: `${dbCounts.enterprise} active enterprise tenant(s) with dedicated DPA and regional isolation`,
+    });
+  }
+
+  targetMultiple += 1.0;
+  multipleBreakdown.push({
+    factor: "Mission-Critical Middleware Moat",
+    addition: 1.0,
+    notes: "Zero-data-loss guaranteed delivery SLA, automatic dead-letter queue, high switching barriers",
+  });
+
+  const arr = mrr * 12;
+  const conservativeMultiple = 6.0;
+  const premiumMultiple = 14.0;
+  const conservativeEv = arr * conservativeMultiple;
+  const targetEv = arr * targetMultiple;
+  const premiumEv = arr * premiumMultiple;
+  const effectiveEnterpriseValue = Math.max(IP_ASSET_BASE_FLOOR, targetEv);
+
   return NextResponse.json({
     generatedAt: new Date().toISOString(),
     currency: "USD",
     activeSubCount: activeSubs,
     subCounts: dbCounts,
+    valuation: {
+      conservativeEv: Number(conservativeEv.toFixed(2)),
+      targetEv: Number(targetEv.toFixed(2)),
+      premiumEv: Number(premiumEv.toFixed(2)),
+      conservativeMultiple,
+      targetMultiple: Number(targetMultiple.toFixed(1)),
+      premiumMultiple,
+      ipAssetFloor: IP_ASSET_BASE_FLOOR,
+      effectiveEnterpriseValue: Number(effectiveEnterpriseValue.toFixed(2)),
+      multipleBreakdown,
+    },
     pnl: {
       monthly: {
         grossRevenue: Number(mrr.toFixed(2)),

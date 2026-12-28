@@ -20,7 +20,10 @@ import dotenv
 import stripe
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT_DIR))
 dotenv.load_dotenv(ROOT_DIR / ".env")
+
+from services.resend_mailer import default_mailer
 
 
 def scan_expiring_cards(days_ahead: int = 45) -> Dict[str, Any]:
@@ -88,6 +91,7 @@ def scan_expiring_cards(days_ahead: int = 45) -> Dict[str, Any]:
 def main():
     parser = argparse.ArgumentParser(description="WebhookMatrix Pre-Dunning Card Sentinel")
     parser.add_argument("--save", action="store_true", help="Save report to reports/dunning/")
+    parser.add_argument("--send-notifications", action="store_true", help="Dispatch email warnings via Resend to customers with expiring cards")
     args = parser.parse_args()
 
     report = scan_expiring_cards()
@@ -101,6 +105,16 @@ def main():
     if report["expiring_cards"]:
         for c in report["expiring_cards"]:
             print(f" ⚠️ [{c['status']}] {c['email']} - {c['brand'].upper()} ****{c['last4']} (Exp: {c['exp_month']:02d}/{c['exp_year']})")
+            if args.send_notifications and "@" in c["email"] and not c["email"].endswith("@customer"):
+                res = default_mailer.send_pre_dunning_warning(
+                    to_email=c["email"],
+                    brand=c["brand"],
+                    last4=c["last4"],
+                    exp_month=c["exp_month"],
+                    exp_year=c["exp_year"],
+                )
+                status_txt = "Dry-run logged" if res.dry_run else f"Sent (ID: {res.email_id})"
+                print(f"   -> Resend notification to {c['email']}: {status_txt}")
     else:
         print(" ✅ All customer payment methods are current. Zero involuntary churn risk.")
 

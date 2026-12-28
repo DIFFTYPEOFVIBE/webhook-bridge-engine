@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { Pool } from "pg";
+
+export const metadata: Metadata = {
+  title: "Webhook Endpoints & Logs | WebhookMatrix Admin",
+  robots: { index: false, follow: false },
+};
 
 export const dynamic = "force-dynamic";
 
@@ -147,7 +153,7 @@ function statusBadgeClasses(status: string): string {
 
 export default async function WebhooksDashboardPage() {
   const { endpoints, deliveries } = await fetchDashboardData();
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com").replace(/\/$/, "");
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://webhookmatrix.com").replace(/\/$/, "");
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10 space-y-10">

@@ -10,10 +10,11 @@ from typing import Any
 import uuid
 
 import httpx
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from models.integrations import WebhookDeliveryLog, WebhookEndpoint
+from services.resend_mailer import default_mailer
 
 logger = logging.getLogger("webhooks.worker")
 
@@ -187,6 +188,26 @@ async def deliver_single_webhook(
     if attempt >= MAX_ATTEMPTS:
         delivery.status = "exhausted"
         delivery.next_retry_at = None
+        # Asynchronously dispatch dead-letter alert to tenant owner via Resend
+        try:
+            ws_res = await db.execute(
+                text("SELECT owner_email FROM integration_workspaces WHERE tenant_id = :tid LIMIT 1"),
+                {"tid": str(endpoint.tenant_id)},
+            )
+            ws_row = ws_res.first()
+            if ws_row and getattr(ws_row, "owner_email", None):
+                asyncio.create_task(
+                    default_mailer.send_delivery_exhaustion_alert(
+                        to_email=ws_row.owner_email,
+                        endpoint_id=str(endpoint.id),
+                        target_url=endpoint.target_url,
+                        idempotency_key=delivery.idempotency_key,
+                        attempt_count=attempt,
+                        last_error=delivery.last_error,
+                    )
+                )
+        except Exception as mail_exc:
+            logger.debug("Dead-letter alert lookup skipped: %s", mail_exc)
     else:
         delivery.status = "retrying"
         delivery.next_retry_at = compute_next_retry_at(attempt, now)

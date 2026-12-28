@@ -69,10 +69,26 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const region = REGIONS_CATALOG[country.toLowerCase().trim()];
   if (!recipe || !region) return { title: "Not Found" };
   const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://webhookmatrix.com").replace(/\/+$/, "");
+  const isDb = ["postgres", "postgresql", "supabase"].includes(recipe.target_slug.toLowerCase());
+  const title = isDb
+    ? `Sync ${recipe.source_name} to ${recipe.target_name} in ${region.name} (${region.complianceTitle} Compliant) | WebhookMatrix`
+    : `Connect ${recipe.source_name} to ${recipe.target_name} in ${region.name} (${region.regionHub} Edge) | WebhookMatrix`;
+  const description = `Connect ${recipe.source_name} to ${recipe.target_name} in ${region.name}. Localized ${region.regionHub} edge delivery, ${region.currency} support, and verified ${region.complianceTitle} compliance. Zero drops.`;
   return {
-    title: `${recipe.source_name} to ${recipe.target_name} in ${region.name} | WebhookMatrix`,
-    description: `Automate ${recipe.source_name} to ${recipe.target_name} in ${region.name} with ${region.regionHub} edge routing and ${region.complianceTitle} compliance.`,
+    title,
+    description,
     alternates: { canonical: `${base}/integrations/${recipe.source_slug}-to-${recipe.target_slug}/${region.slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `${base}/integrations/${recipe.source_slug}-to-${recipe.target_slug}/${region.slug}`,
+      type: "article",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
   };
 }
 

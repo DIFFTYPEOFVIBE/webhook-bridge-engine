@@ -15,7 +15,7 @@ try:
 except ImportError:
     psycopg = None
 
-INDEXNOW_ENDPOINT = os.getenv("INDEXNOW_ENDPOINT", "https://api.indexnow.org/indexnow")
+INDEXNOW_ENDPOINT = os.getenv("INDEXNOW_ENDPOINT", "https://www.bing.com/indexnow")
 
 
 def _normalize_database_url(raw_url: str) -> str:
@@ -189,7 +189,7 @@ def get_connection(database_url: str | None = None):
 
 
 def _sync_retry_batches(conn, max_attempts: int = 5, **kwargs):
-    site_url = os.environ.get("SITE_URL") or os.environ.get("NEXT_PUBLIC_SITE_URL") or "https://example.com"
+    site_url = os.environ.get("SITE_URL") or os.environ.get("NEXT_PUBLIC_SITE_URL") or "https://webhookmatrix.com"
     site_url = _normalize_site_url(site_url)
     api_key = os.environ.get("INDEXNOW_KEY", "")
     key_location = os.environ.get("INDEXNOW_KEY_LOCATION") or f"{site_url}/{api_key}.txt"

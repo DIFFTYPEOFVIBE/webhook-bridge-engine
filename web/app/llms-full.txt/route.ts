@@ -41,6 +41,17 @@ ${regionsSummary}
 - Pro: $49/mo (500,000 deliveries/mo, 25 endpoints, priority retries)
 - Enterprise: $199/mo (5,000,000 deliveries/mo, unlimited endpoints, custom SLA, dedicated IPs)
 Checkout Link: https://webhookmatrix.com/pricing
+## Legal & Regulatory Compliance Framework
+- Operating Legal Entity: Barnes Enterprises LLC
+- Trust & Compliance Hub: https://webhookmatrix.com/legal
+- Master Terms of Service: https://webhookmatrix.com/terms
+- Privacy Policy: https://webhookmatrix.com/privacy (Compliant with GDPR, UK GDPR, CCPA/CPRA, LGPD, APPI)
+- Data Processing Addendum (DPA): https://webhookmatrix.com/dpa (GDPR Article 28, EU Standard Contractual Clauses incorporated)
+- Service Level Agreement (SLA): https://webhookmatrix.com/sla (99.99% Enterprise uptime, <50ms p99 ingress latency)
+- Security & Cryptographic Architecture: https://webhookmatrix.com/security (HMAC-SHA256 constant-time verification, TLS 1.3, AES-256)
+- Authorized Sub-processors: https://webhookmatrix.com/legal/subprocessors (Neon, Render, Stripe, AWS, GitHub)
+- Data Retention & Pruning: Automated cascade deletion of delivery logs (72h Free, 14d Pro, 90d Enterprise; 90-day Stripe idempotency pruning)
+- Payment Compliance: PCI-DSS Level 1 delegated handling via Stripe Inc. Zero raw card credentials stored.
 `;
 
   return new NextResponse(content, {

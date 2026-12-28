@@ -17,6 +17,15 @@ interface DirectoryRecipeRow {
 
 const CATEGORY_ORDER = ["crm", "billing", "database", "webhook"];
 
+const HIGH_DEMAND_SYNC_RECIPES = [
+  { slug: "hubspot-to-postgres", source: "HubSpot", target: "PostgreSQL", desc: "Sync CRM contacts, deal pipelines, and engagement events straight to Postgres with zero drops.", category: "Database" },
+  { slug: "intercom-to-postgres", source: "Intercom", target: "PostgreSQL", desc: "Stream customer support conversations, tickets, and user attributes into relational SQL tables.", category: "Database" },
+  { slug: "twilio-to-postgres", source: "Twilio", target: "PostgreSQL", desc: "Ingest and verify inbound SMS, status receipts, and voice call webhooks into database logs.", category: "Database" },
+  { slug: "pipedrive-to-postgres", source: "Pipedrive", target: "PostgreSQL", desc: "Replicate sales pipelines, deal movements, and organization webhooks with automated transforms.", category: "Database" },
+  { slug: "stripe-to-postgres", source: "Stripe", target: "PostgreSQL", desc: "Guaranteed webhook delivery for charges, subscriptions, invoice items, and payment intents.", category: "Billing" },
+  { slug: "shopify-to-google-sheets", source: "Shopify", target: "Google Sheets", desc: "Real-time streaming for orders, customer line items, and fulfillment events into spreadsheets.", category: "E-Commerce" },
+];
+
 const CATEGORY_LABELS: Record<string, { title: string; description: string }> = {
   crm: {
     title: "CRM & Pipeline Sync",
@@ -105,7 +114,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const baseUrl = (
     process.env.NEXT_PUBLIC_SITE_URL ??
     process.env.SITE_URL ??
-    "https://example.com"
+    "https://webhookmatrix.com"
   ).replace(/\/+$/, "");
 
   const title = "WebhookMatrix — B2B Webhook & Integration Recipes Directory";
@@ -179,6 +188,49 @@ export default async function IntegrationsDirectoryPage() {
           </Link>
         </div>
       </header>
+
+      {/* High-Demand Striking Distance Integrations */}
+      <section className="rounded-xl border border-indigo-100 bg-gradient-to-r from-indigo-50/50 via-slate-50 to-white p-6 space-y-4 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
+              ⚡ High-Demand Webhook Bridges
+            </div>
+            <h2 className="mt-2 text-xl font-bold tracking-tight text-slate-900">
+              Trending Database &amp; Data Pipeline Syncs
+            </h2>
+            <p className="text-xs text-slate-600">
+              Fastest-growing webhook recipes with zero-drop retry policies and pre-built JSON-to-SQL schema transforms.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+          {HIGH_DEMAND_SYNC_RECIPES.map((item) => (
+            <Link
+              key={item.slug}
+              href={`/integrations/${item.slug}`}
+              className="group rounded-lg border border-slate-200 bg-white p-4 hover:border-indigo-400 hover:shadow-sm transition-all flex flex-col justify-between"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-indigo-600">{item.category}</span>
+                  <span className="text-slate-400">&lt;2m setup</span>
+                </div>
+                <div className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors text-sm">
+                  {item.source} → {item.target}
+                </div>
+                <p className="text-xs text-slate-600 line-clamp-2">
+                  {item.desc}
+                </p>
+              </div>
+              <div className="mt-3 text-xs font-semibold text-indigo-600 group-hover:underline flex items-center gap-1">
+                View recipe &amp; schema →
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {sortedCategories.length > 0 ? (
         <div className="space-y-12">

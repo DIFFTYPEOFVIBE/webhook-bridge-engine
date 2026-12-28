@@ -170,10 +170,26 @@ export async function generateMetadata({
     };
   }
 
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com").replace(/\/$/, "");
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://webhookmatrix.com").replace(/\/$/, "");
   const canonicalUrl = `${baseUrl}/integrations/${recipe.source_slug}-to-${recipe.target_slug}`;
-  const title = `Connect ${recipe.source_name} to ${recipe.target_name} | WebhookMatrix`;
-  const description = `Automate real-time data sync from ${recipe.source_name} to ${recipe.target_name} with WebhookMatrix. Includes pre-built JSON field mappings, HMAC signatures, and zero-loss retries.`;
+
+  const isDatabaseTarget = ["postgres", "postgresql", "supabase"].includes(recipe.target_slug.toLowerCase());
+  const isSheetTarget = ["google-sheets", "airtable"].includes(recipe.target_slug.toLowerCase());
+  const isChatTarget = ["slack", "discord"].includes(recipe.target_slug.toLowerCase());
+
+  let title = `Connect ${recipe.source_name} to ${recipe.target_name} Webhook (<2 Min Setup) | WebhookMatrix`;
+  let description = `Automate real-time data sync from ${recipe.source_name} to ${recipe.target_name} with WebhookMatrix. Pre-built JSON field mappings, HMAC verification, and zero-loss retries.`;
+
+  if (isDatabaseTarget) {
+    title = `Sync ${recipe.source_name} to ${recipe.target_name} via Webhook (<2 Min) | WebhookMatrix`;
+    description = `Stream ${recipe.source_name} events directly into ${recipe.target_name} in real-time. Pre-mapped SQL schema, HMAC signature validation, and guaranteed delivery with zero drops.`;
+  } else if (isSheetTarget) {
+    title = `Sync ${recipe.source_name} to ${recipe.target_name} in Real-Time | WebhookMatrix`;
+    description = `Automatically export and stream ${recipe.source_name} events into ${recipe.target_name}. Zero code required, live schema mapping, and instant webhook relay.`;
+  } else if (isChatTarget) {
+    title = `Connect ${recipe.source_name} to ${recipe.target_name} Alerts (<2 Min) | WebhookMatrix`;
+    description = `Instant ${recipe.target_name} notifications for ${recipe.source_name} webhook events. Real-time payload filtering, signature verification, and automated alerting.`;
+  }
 
   return {
     title,
@@ -212,7 +228,7 @@ export default async function IntegrationPage({
 
   const related = await getRelatedIntegrations(recipe.source_slug, recipe.target_slug);
   const mappings = normalizeFieldMappings(recipe.field_mappings);
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://example.com").replace(/\/$/, "");
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://webhookmatrix.com").replace(/\/$/, "");
   const pageUrl = `${siteUrl}/integrations/${recipe.source_slug}-to-${recipe.target_slug}`;
 
   const formattedSamplePayload = JSON.stringify(

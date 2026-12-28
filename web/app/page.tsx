@@ -1,13 +1,26 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import HeroPlayground from '@/components/HeroPlayground';
 
+export const metadata: Metadata = {
+  title: 'WebhookMatrix | B2B Webhook Matrix & Guaranteed Delivery Engine',
+  description:
+    'Enterprise-grade webhook ingestion bridge, programmatic retry engine, and 60+ B2B SaaS webhook integration recipes.',
+  alternates: {
+    canonical: 'https://webhookmatrix.com',
+  },
+};
+
 const FEATURED = [
-  { slug: 'stripe-to-slack', source: 'Stripe', target: 'Slack', desc: 'Instant alerts on paid invoices and subscription cancellations with payload validation.', tag: 'Billing' },
+  { slug: 'hubspot-to-postgres', source: 'HubSpot', target: 'PostgreSQL', desc: 'Sync contacts, deals, and engagement webhooks directly into Postgres tables in real time.', tag: 'Database Sync' },
+  { slug: 'intercom-to-postgres', source: 'Intercom', target: 'PostgreSQL', desc: 'Stream conversations, customer tickets, and user attributes into relational database storage.', tag: 'Database Sync' },
+  { slug: 'twilio-to-postgres', source: 'Twilio', target: 'PostgreSQL', desc: 'Log inbound SMS, call records, and delivery receipt status webhooks with zero dropped events.', tag: 'Database Sync' },
+  { slug: 'pipedrive-to-postgres', source: 'Pipedrive', target: 'PostgreSQL', desc: 'Replicate deals, pipeline stage progressions, and contact updates straight to Postgres.', tag: 'Database Sync' },
+  { slug: 'stripe-to-postgres', source: 'Stripe', target: 'PostgreSQL', desc: 'Automate invoice line items, charge settlements, and customer balances into relational SQL.', tag: 'Billing Sync' },
+  { slug: 'stripe-to-slack', source: 'Stripe', target: 'Slack', desc: 'Instant alerts on paid invoices and subscription cancellations with payload validation.', tag: 'Billing Alerts' },
   { slug: 'shopify-to-google-sheets', source: 'Shopify', target: 'Google Sheets', desc: 'Stream live order creation, fulfillment, and refunds into team spreadsheets.', tag: 'E-Commerce' },
-  { slug: 'hubspot-to-postgres', source: 'HubSpot', target: 'PostgreSQL', desc: 'Sync contact updates and deal creations directly to your analytics database.', tag: 'CRM' },
-  { slug: 'clerk-to-supabase', source: 'Clerk', target: 'Supabase', desc: 'Mirrors user signup and session events directly into public.users with zero drops.', tag: 'Auth' },
+  { slug: 'clerk-to-supabase', source: 'Clerk', target: 'Supabase', desc: 'Mirrors user signup and session events directly into public.users with zero drops.', tag: 'Auth Sync' },
   { slug: 'github-to-notion', source: 'GitHub', target: 'Notion', desc: 'Creates sprint board items and release changelog records on pull request merges.', tag: 'DevOps' },
-  { slug: 'twilio-to-slack', source: 'Twilio', target: 'Slack', desc: 'Forward incoming SMS messages and delivery failure alerts to Slack channels.', tag: 'Support' },
 ];
 
 export default function HomePage() {
