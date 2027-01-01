@@ -1,0 +1,90 @@
+{
+  "generated_at": "2027-01-01T06:25:03Z",
+  "currency": "USD",
+  "sub_counts": {
+    "pro": 0,
+    "enterprise": 1,
+    "free": 0
+  },
+  "active_sub_count": 0,
+  "pnl": {
+    "monthly": {
+      "gross_revenue": 0.0,
+      "arr": 0.0,
+      "cogs_payment_processing": 0.0,
+      "cogs_cloud_hosting": 14.0,
+      "total_cogs": 14.0,
+      "gross_profit": -14.0,
+      "gross_margin_pct": 0.0,
+      "opex_domains_and_dns": 1.0,
+      "total_opex": 1.0,
+      "net_operating_income": -15.0,
+      "net_income": -15.0
+    },
+    "lifetime": {
+      "gross_billed": 0.0,
+      "stripe_fees_paid": 0.0,
+      "refunds_issued": 0.0,
+      "net_collected": 0.0
+    }
+  },
+  "balance_sheet": {
+    "assets": {
+      "cashAvailableStripe": 0.0,
+      "cashPendingSettlement": 0.0,
+      "accountsReceivable": 0.0,
+      "totalCurrentAssets": 0.0,
+      "totalAssets": 0.0,
+      "cash_available_stripe": 0.0,
+      "cash_pending_settlement": 0.0,
+      "accounts_receivable": 0.0,
+      "total_current_assets": 0.0,
+      "total_assets": 0.0
+    },
+    "liabilities": {
+      "deferredUnearnedRevenue": 0.0,
+      "accruedCloudPayables": 14.0,
+      "totalCurrentLiabilities": 14.0,
+      "totalLiabilities": 14.0,
+      "deferred_unearned_revenue": 0.0,
+      "accrued_cloud_payables": 14.0,
+      "total_current_liabilities": 14.0,
+      "total_liabilities": 14.0
+    },
+    "equity": {
+      "retainedEarningsAndCapital": -14.0,
+      "totalEquity": -14.0,
+      "retained_earnings_and_capital": -14.0,
+      "total_equity": -14.0
+    },
+    "total_liabilities_and_equity": 0.0,
+    "is_balanced": true
+  },
+  "valuation": {
+    "conservative_ev": 0.0,
+    "target_ev": 0.0,
+    "premium_ev": 0.0,
+    "conservative_multiple": 6.0,
+    "target_multiple": 10.0,
+    "premium_multiple": 14.0,
+    "ip_asset_floor": 350000.0,
+    "effective_enterprise_value": 350000.0,
+    "multiple_breakdown": [
+      {
+        "factor": "B2B Developer Infrastructure Baseline",
+        "addition": 8.0,
+        "notes": "Core API proxy, HMAC signature verification & guaranteed delivery engine"
+      },
+      {
+        "factor": "Enterprise Contract Mix",
+        "addition": 1.0,
+        "notes": "1 active enterprise tenant(s) with dedicated DPA and regional isolation"
+      },
+      {
+        "factor": "Mission-Critical Middleware Moat",
+        "addition": 1.0,
+        "notes": "Zero-data-loss guaranteed delivery SLA, automatic dead-letter queue, high switching barriers"
+      }
+    ]
+  }
+}
